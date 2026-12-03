@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 from agent_skills import cli, land
-from agent_skills.github import LAND_QUERY, parse_worktrees
+from agent_skills.github import LAND_QUERY, GitHub, parse_worktrees
 from fakes import fixture_text, names_repo
 from gitrepo import URL, RealGit, commit, git, hermetic, new_origin
 
@@ -487,6 +487,17 @@ class LinkedWorktreeTest(LandCase):
             "Git-ignored paths that went with it: ignored.env.\n"
             f"Deleted the local branch {BRANCH}.\n"
         ))
+
+    def test_the_worktree_goes_under_the_path_that_git_registered(self) -> None:
+        # Under MSYS2 the registered path is C:/... and the top level of the checkout is /c/.... A trailing /. gives the
+        # same folder in another spelling on every system, so land must find it with samefile and pass that spelling on.
+        registered = f"{self.tree}{os.sep}."
+        listed = [(str(self.work), "main"), (registered, BRANCH)]
+        with mock.patch.object(GitHub, "worktrees", return_value=listed):
+            code, out, err, _ = self.land()
+        self.assertEqual((code, err), (0, ""))
+        self.assertFalse(self.tree.exists())
+        self.assertIn(f"Removed the worktree {registered}. Run `cd {self.work}`.\n", out)
 
     def test_a_main_checkout_on_another_branch_is_not_moved(self) -> None:
         git(self.work, "switch", "-q", "-c", "feat/other")
