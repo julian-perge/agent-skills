@@ -493,11 +493,14 @@ class LinkedWorktreeTest(LandCase):
         # same folder in another spelling on every system, so land must find it with samefile and pass that spelling on.
         registered = f"{self.tree}{os.sep}."
         listed = [(str(self.work), "main"), (registered, BRANCH)]
-        with mock.patch.object(GitHub, "worktrees", return_value=listed):
+        remove = GitHub.remove_worktree
+        with mock.patch.object(GitHub, "worktrees", return_value=listed), \
+                mock.patch.object(GitHub, "remove_worktree", autospec=True, side_effect=remove) as removal:
             code, out, err, _ = self.land()
         self.assertEqual((code, err), (0, ""))
         self.assertFalse(self.tree.exists())
-        self.assertIn(f"Removed the worktree {registered}. Run `cd {self.work}`.\n", out)
+        self.assertEqual(removal.call_args.args[1:], (str(self.work), registered))
+        self.assertIn(f"Removed the worktree {self.tree}. Run `cd {self.work}`.\n", out)
 
     def test_a_main_checkout_on_another_branch_is_not_moved(self) -> None:
         git(self.work, "switch", "-q", "-c", "feat/other")

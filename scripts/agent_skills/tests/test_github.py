@@ -131,10 +131,6 @@ class CliExitCodeTest(unittest.TestCase):
         self.assertIn("OWNER/REPO", err)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class RemoveWorktreeTest(unittest.TestCase):
     REFUSAL = "fatal: validation failed, cannot remove working tree: 'C:/x/tree' does not point back to '.git/worktrees/tree'\n"
 
@@ -157,3 +153,7 @@ class RemoveWorktreeTest(unittest.TestCase):
             GitHub(runner).remove_worktree("/main", str(self.tree))
         self.assertTrue(self.tree.exists())
         self.assertEqual(len(runner.calls), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
