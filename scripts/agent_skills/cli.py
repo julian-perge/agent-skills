@@ -66,6 +66,22 @@ def checkout_root(gh: GitHub) -> Path:
     return Path(gh.toplevel() or ".")
 
 
+def checkout_path(gh: GitHub, root: Path) -> str:
+    """This checkout's path as `git worktree list` gives it, so that land compares and passes to git only paths of that list.
+
+    Git keeps a worktree under the path form of the git that made it. Under MSYS2, `git rev-parse --show-toplevel` gives
+    `/c/...` for a worktree that the Windows git registered as `C:/...`, and `git worktree remove` refuses the other form.
+    When no path of the list is this folder, it gives the resolved top level, as land did before.
+    """
+    for path, _ in gh.worktrees():
+        try:
+            if os.path.samefile(path, root):
+                return path
+        except OSError:
+            continue
+    return str(root.resolve())
+
+
 def issue_verb(gh: GitHub, args: argparse.Namespace) -> str:
     issue = gh.issue(args.number)
     return render.issue_report(issue, tracker.spec_for(issue, spec_files(checkout_root(gh))), args.full)
@@ -397,7 +413,7 @@ def land_verb(gh: GitHub, args: argparse.Namespace) -> str:
     if args.base is not None:
         raise CliError("--base goes with --local only.")
     root = checkout_root(gh)
-    here = str(root.resolve())
+    here = checkout_path(gh, root)
     pull = settled_pull(gh, args.number)
     if pull.state != "OPEN":
         raise CliError(render.land_refusal(pull.number, [f"the pull request is {pull.state.lower()}."]), REFUSED)
@@ -452,11 +468,11 @@ def sync_blockers(gh: GitHub, pull: land.LandPull, here: str, commit: str) -> li
     """
     trees = gh.worktrees()
     main, branch = trees[0]
-    in_main = str(Path(main).resolve()) == here
+    in_main = main == here
     reasons = []
     holder = next((path for path, held in trees[1:] if held == pull.base), None)
     if in_main and holder:
-        reasons.append(f"the base branch {pull.base} is checked out in the worktree {holder}, so this checkout cannot switch to it after the merge.")
+        reasons.append(f"the base branch {pull.base} is checked out in the worktree {Path(holder)}, so this checkout cannot switch to it after the merge.")
     moved = here if in_main else main if branch == pull.base else None
     ahead = gh.commits_ahead(moved, pull.base, commit) if moved else 0
     if ahead:
@@ -474,15 +490,15 @@ def sync(gh: GitHub, pull: land.LandPull, here: str) -> list[str]:
     """
     main, branch = gh.worktrees()[0]
     gh.fetch(main)
-    if str(Path(main).resolve()) == here:
+    if main == here:
         gh.switch(pull.base)
         gh.fast_forward(here, pull.base)
         return [f"This checkout is on {pull.base} at {gh.short_head(here)}.", drop_branch(gh, here, pull)]
     if branch == pull.base:
         gh.fast_forward(main, pull.base)
-        notes = [f"The main checkout {main} is on {pull.base} at {gh.short_head(main)}."]
+        notes = [f"The main checkout {Path(main)} is on {pull.base} at {gh.short_head(main)}."]
     else:
-        notes = [f"The main checkout {main} is on {branch or 'a detached HEAD'}, so it was not moved. origin/{pull.base} has the merge."]
+        notes = [f"The main checkout {Path(main)} is on {branch or 'a detached HEAD'}, so it was not moved. origin/{pull.base} has the merge."]
     status = gh.status(here)
     unsaved = [line[3:] for line in status if not line.startswith("!!")]
     stranded = [] if unsaved else gh.unpushed_in_submodules(here)
@@ -493,10 +509,10 @@ def sync(gh: GitHub, pull: land.LandPull, here: str) -> list[str]:
             why = f"a submodule in it holds a commit, a branch or a stash that no remote has ({stranded[0][:8]})"
         else:
             why = "its HEAD moved after the merge"
-        return [*notes, f"Kept the worktree {here} and the branch {pull.head}: {why}. To remove it, run `git -C {main} worktree remove --force {here}`."]
+        return [*notes, f"Kept the worktree {Path(here)} and the branch {pull.head}: {why}. To remove it, run `git -C {main} worktree remove --force {here}`."]
     ignored = [line[3:] for line in status if line.startswith("!!")]
     gh.remove_worktree(main, here)
-    notes.append(f"Removed the worktree {here}. Run `cd {main}`.")
+    notes.append(f"Removed the worktree {Path(here)}. Run `cd {Path(main)}`.")
     if ignored:
         notes.append(f"Git-ignored paths that went with it: {render.some(ignored, 5)}.")
     return [*notes, drop_branch(gh, main, pull)]
@@ -512,7 +528,7 @@ def drop_branch(gh: GitHub, checkout: str, pull: land.LandPull) -> str:
 def land_local_verb(gh: GitHub, args: argparse.Namespace) -> str:
     """Lands the current branch into a local base branch with a merge commit. It never fetches or pushes."""
     root = checkout_root(gh)
-    here = str(root.resolve())
+    here = checkout_path(gh, root)
     trees = gh.worktrees()
     main = trees[0][0]
     url = gh.origin_url()
@@ -587,15 +603,15 @@ def local_merge_target(gh: GitHub, trees: list[tuple[str, str | None]], here: st
     The merge runs in this checkout after a switch to the base branch. When this checkout is a linked worktree and the main
     checkout is on the base branch, the merge runs in the main checkout, as the GitHub land fast-forwards it.
     """
-    main = str(Path(trees[0][0]).resolve())
-    holder = next((str(Path(path).resolve()) for path, held in trees if held == base), None)
+    main = trees[0][0]
+    holder = next((path for path, held in trees if held == base), None)
     if holder is None:
         return here, []
     if holder == main and here != main:
         if gh.tree_has_changes(main):
-            return main, [f"the main checkout {main} is on {base} and has changed tracked files, so the merge cannot run there. Commit them, or stash them."]
+            return main, [f"the main checkout {Path(main)} is on {base} and has changed tracked files, so the merge cannot run there. Commit them, or stash them."]
         return main, []
-    return here, [f"the base branch {base} is checked out in the worktree {holder}, so this checkout cannot switch to it for the merge."]
+    return here, [f"the base branch {base} is checked out in the worktree {Path(holder)}, so this checkout cannot switch to it for the merge."]
 
 
 def local_review_problems(gh: GitHub, here: str, branch: str, base: str, head: str) -> list[str]:
@@ -626,10 +642,10 @@ def local_review_problems(gh: GitHub, here: str, branch: str, base: str, head: s
 
 def local_sync(gh: GitHub, main: str, here: str, target: str, branch: str, base: str, commit: str) -> list[str]:
     """After the merge: deletes the branch and removes its linked worktree, unless the worktree holds unsaved work. Returns one line per thing done."""
-    if here == str(Path(main).resolve()):
+    if here == main:
         gh.delete_merged_branch(here, branch, base)
         return [f"This checkout is on {base}.", f"Deleted the local branch {branch}."]
-    notes = [f"The main checkout {main} is on {base}." if target != here else f"The worktree {here} is on {base}."]
+    notes = [f"The main checkout {Path(main)} is on {base}." if target != here else f"The worktree {Path(here)} is on {base}."]
     status = gh.status(here)
     unsaved = [line[3:] for line in status if not line.startswith("!!")]
     stranded = [] if unsaved else gh.unpushed_in_submodules(here)
@@ -642,12 +658,12 @@ def local_sync(gh: GitHub, main: str, here: str, target: str, branch: str, base:
         else:
             why = "its HEAD moved after the merge"
         if target != here:
-            return [*notes, f"Kept the worktree {here} and the branch {branch}: {why}. To remove it, run `git -C {main} worktree remove --force {here}`."]
+            return [*notes, f"Kept the worktree {Path(here)} and the branch {branch}: {why}. To remove it, run `git -C {main} worktree remove --force {here}`."]
         gh.delete_merged_branch(here, branch, base)
-        return [*notes, f"Deleted the local branch {branch}.", f"Kept the worktree {here}: {why}. To remove it, run `git -C {main} worktree remove --force {here}`."]
+        return [*notes, f"Deleted the local branch {branch}.", f"Kept the worktree {Path(here)}: {why}. To remove it, run `git -C {main} worktree remove --force {here}`."]
     ignored = [line[3:] for line in status if line.startswith("!!")]
     gh.remove_worktree(main, here)
-    notes.append(f"Removed the worktree {here}. Run `cd {main}`.")
+    notes.append(f"Removed the worktree {Path(here)}. Run `cd {Path(main)}`.")
     if ignored:
         notes.append(f"Git-ignored paths that went with it: {render.some(ignored, 5)}.")
     gh.delete_merged_branch(main, branch, base)

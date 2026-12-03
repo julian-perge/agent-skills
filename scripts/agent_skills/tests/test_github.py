@@ -1,6 +1,8 @@
 import io
 import json
+import tempfile
 import unittest
+from pathlib import Path
 from contextlib import redirect_stderr, redirect_stdout
 
 from agent_skills import CliError, cli
@@ -127,6 +129,30 @@ class CliExitCodeTest(unittest.TestCase):
         code, _, err = self.run_cli(["--repo", "urchin", "--help"], FakeRunner())
         self.assertEqual(code, 2)
         self.assertIn("OWNER/REPO", err)
+
+
+class RemoveWorktreeTest(unittest.TestCase):
+    REFUSAL = "fatal: validation failed, cannot remove working tree: 'C:/x/tree' does not point back to '.git/worktrees/tree'\n"
+
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.tree = Path(folder.name) / "tree"
+        self.tree.mkdir()
+        (self.tree / "ignored.env").write_text("KEY=1\n")
+
+    def test_a_worktree_that_git_cannot_validate_is_deleted_and_pruned(self) -> None:
+        runner = FakeRunner().on("git", "remove", returncode=128, stderr=self.REFUSAL).on("git", "prune")
+        GitHub(runner).remove_worktree("/main", str(self.tree))
+        self.assertFalse(self.tree.exists())
+        self.assertEqual(runner.calls[-1], ["git", "-C", "/main", "worktree", "prune"])
+
+    def test_any_other_refusal_keeps_the_folder(self) -> None:
+        runner = FakeRunner().on("git", "remove", returncode=128, stderr="fatal: cannot remove a locked working tree\n")
+        with self.assertRaisesRegex(CliError, "locked working tree"):
+            GitHub(runner).remove_worktree("/main", str(self.tree))
+        self.assertTrue(self.tree.exists())
+        self.assertEqual(len(runner.calls), 1)
 
 
 if __name__ == "__main__":

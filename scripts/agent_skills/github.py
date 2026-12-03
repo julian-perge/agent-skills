@@ -1,5 +1,6 @@
 import json
 import re
+import shutil
 import subprocess
 from dataclasses import dataclass
 from collections.abc import Callable, Sequence
@@ -496,7 +497,20 @@ class GitHub:
 
     def remove_worktree(self, main: str, path: str) -> None:
         # Git refuses to remove a worktree that has a submodule without --force. The caller checks first that the worktree has no changed or untracked file.
-        self._git(["git", "-C", main, "worktree", "remove", "--force", path])
+        argv = ["git", "-C", main, "worktree", "remove", "--force", path]
+        result = self._run(argv)
+        if result.returncode == 0:
+            return
+        if "does not point back to" not in result.stderr:
+            raise CliError(f"`{' '.join(argv)}` failed: {(result.stderr or result.stdout).strip()}")
+        # MSYS2 git refuses a worktree that the Windows git made, also with --force: the worktree's .git file names its git
+        # folder as C:/..., and MSYS2 git sees that folder as /c/.... The caller has checked that the worktree holds no
+        # unsaved work, so deleting the folder and pruning its record removes it as git would.
+        try:
+            shutil.rmtree(path)
+        except OSError as error:
+            raise CliError(f"`{' '.join(argv)}` failed, and deleting {path} by hand failed too: {error}") from None
+        self._git(["git", "-C", main, "worktree", "prune"])
 
     def delete_branch(self, checkout: str, branch: str) -> None:
         # -D, because -d refuses when this checkout is not on the base branch. The caller checks first that the branch is at the merged commit.
