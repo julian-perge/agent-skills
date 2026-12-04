@@ -1,5 +1,5 @@
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 SPEC_LINE = re.compile(r"^[\s*_>-]*spec\b[^\n]*?(spec/[\w./-]+?\.md)", re.IGNORECASE | re.MULTILINE)
@@ -109,7 +109,9 @@ def tick_boxes(body: str, boxes: Sequence[Box], indexes: Sequence[int]) -> str:
     lines = body.splitlines(keepends=True)
     for index in indexes:
         line = lines[boxes[index - 1].line]
-        mark = AC_BOX.prefixmatch(line).start(1)
+        found = AC_BOX.prefixmatch(line)
+        assert found is not None, f"line {boxes[index - 1].line} is not a checkbox"
+        mark = found.start(1)
         lines[boxes[index - 1].line] = (
             line[:mark] + ("x" if line[mark] == " " else line[mark]) + line[mark + 1 :]
         )
@@ -394,7 +396,7 @@ def group(
     pulls: Sequence[OpenPull],
     issues: Sequence[TrackerIssue],
     spec_files: frozenset[str],
-    sub_issue_bodies: dict[int, Sequence[str]],
+    sub_issue_bodies: Mapping[int, Sequence[str]],
 ) -> Groups:
     ordered = sorted(issues, key=lambda i: i.number)
     review = review_rows(pulls, issues, spec_files)

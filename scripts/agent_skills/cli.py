@@ -293,7 +293,9 @@ def ac_verb(gh: GitHub, args: argparse.Namespace) -> str:
             REFUSED,
         )
     gh.edit_body(args.number, ticked)
-    return render.ac_report(tracker.ac_boxes(ticked))
+    now = tracker.ac_boxes(ticked)
+    assert now is not None, "ticking a box removed the Acceptance criteria heading"
+    return render.ac_report(now)
 
 
 def decide_verb(gh: GitHub, args: argparse.Namespace) -> str:

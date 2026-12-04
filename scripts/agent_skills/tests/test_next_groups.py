@@ -1,9 +1,11 @@
+import dataclasses
 import unittest
 
 from agent_skills.tracker import (
     Groups,
     IssueRow,
     OpenPull,
+    ReviewRow,
     TaskMatch,
     TrackerIssue,
     group,
@@ -15,7 +17,9 @@ SPECS = frozenset({"spec/35-draynor-region-import.md", "spec/107-hub.md", "spec/
 
 
 def ready(number: int, **fields: object) -> TrackerIssue:
-    return TrackerIssue(number, f"Task {number}", labels=("ready-for-agent",), **fields)  # type: ignore[arg-type]
+    return dataclasses.replace(
+        TrackerIssue(number, f"Task {number}", labels=("ready-for-agent",)), **fields
+    )
 
 
 class ReviewGroupTest(unittest.TestCase):
@@ -197,7 +201,9 @@ class NextStepTest(unittest.TestCase):
             SPECS,
             {},
         )
-        self.assertEqual(next_step(groups).pr, 70)  # type: ignore[union-attr]
+        step = next_step(groups)
+        assert isinstance(step, ReviewRow)
+        self.assertEqual(step.pr, 70)
 
     def test_lowest_frontier_task_when_review_is_empty(self) -> None:
         groups = group(

@@ -8,6 +8,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 from agent_skills import cli, land
+from agent_skills.github import Result
 from fakes import FakeRunner, fixture_text, names_repo
 from gitrepo import RealGit, clone, commit, git, hermetic, new_origin
 
@@ -490,7 +491,7 @@ class AddEvidenceTest(unittest.TestCase):
         runner.gh.on("gh", "api", "graphql", stdout=self.pull)
         real = runner.__call__
 
-        def push_between(argv: list[str]) -> object:
+        def push_between(argv: list[str]) -> Result:
             if argv[:2] == ["git", "commit-tree"]:
                 git(other, "push", "-q", "origin", "evidence")
             return real(argv)
