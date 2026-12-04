@@ -1,27 +1,29 @@
 STAGES = ("idea", "design", "spec", "plan", "build", "bug", "review")
-COMMAND_NAMES = {"idea-refine": "idea", "interview-me": "design", "test": "bug"}
+COMMAND_NAMES = frozendict({"idea-refine": "idea", "interview-me": "design", "test": "bug"})
 RULES_NOTE = (
     "These are all the rules of docs/agents/workflow.md that this stage needs. Do not read "
     "that file."
 )
 
 # A heading that is not in this table goes to every stage, so that owner text is never dropped.
-SECTION_STAGES = {
-    "helpers": STAGES,
-    "reports": STAGES,
-    "stages": ("idea", "design"),
-    "design": ("idea", "design", "spec"),
-    "spec": ("spec",),
-    "plan": ("plan",),
-    "labels": ("plan",),
-    "build": ("build", "bug"),
-    "checks": ("build", "bug", "review"),
-    "evidence": ("build", "bug", "review"),
-    "unattended": STAGES,
-    "review": ("review",),
-    # The Earlier layout section names old spec and task paths that no stage works on.
-    "earlier": (),
-}
+SECTION_STAGES = frozendict(
+    {
+        "helpers": STAGES,
+        "reports": STAGES,
+        "stages": ("idea", "design"),
+        "design": ("idea", "design", "spec"),
+        "spec": ("spec",),
+        "plan": ("plan",),
+        "labels": ("plan",),
+        "build": ("build", "bug"),
+        "checks": ("build", "bug", "review"),
+        "evidence": ("build", "bug", "review"),
+        "unattended": STAGES,
+        "review": ("review",),
+        # The Earlier layout section names old spec and task paths that no stage works on.
+        "earlier": (),
+    }
+)
 
 
 def stage_name(name: str) -> str:

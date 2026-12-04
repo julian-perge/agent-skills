@@ -1074,7 +1074,7 @@ def import_targets(claude_text: str) -> Iterator[str]:
             if closing.startswith(fence) and set(closing) == {fence[0]}:
                 fence = ""
             continue
-        if not in_comment and (opened := FENCE.match(line)):
+        if not in_comment and (opened := FENCE.prefixmatch(line)):
             fence = opened.group(1)
             continue
         kept = ""
