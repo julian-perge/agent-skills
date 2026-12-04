@@ -29,8 +29,8 @@
         "owner": "documentation-and-adrs"
       },
       {
-        "prompt": "Which skill should handle this request?",
-        "owner": "using-agent-skills"
+        "prompt": "Break this spec into small ordered tasks with acceptance criteria",
+        "owner": "planning-and-task-breakdown"
       }
     ]
   },

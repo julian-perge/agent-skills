@@ -48,7 +48,7 @@ Skills also activate automatically based on what you're doing — fixing a bug t
 **Fastest path — any agent, one command.** The open [skills CLI](https://github.com/vercel-labs/skills) installs into 70+ agents (Claude Code, Cursor, Codex, Copilot, Cline, and more):
 
 ```bash
-npx skills add addyosmani/agent-skills            # install all 11 skills
+npx skills add addyosmani/agent-skills            # install all 8 skills
 npx skills add addyosmani/agent-skills --list     # browse before installing
 ```
 
@@ -235,15 +235,9 @@ Already installed? How you roll the pack out depends on your codebase. The **[Ad
 
 ---
 
-## All 11 Skills
+## All 8 Skills
 
-The commands above are entry points. The pack includes 11 skills total — 10 lifecycle skills plus the `using-agent-skills` meta-skill. Each skill is a structured workflow with steps, verification gates, and anti-rationalization tables. You can also reference any skill directly.
-
-### Meta - Discover which skill applies
-
-| Skill | What It Does | Use When |
-|-------|-------------|----------|
-| [using-agent-skills](skills/using-agent-skills/SKILL.md) | Maps incoming work to the right skill workflow and defines shared operating rules | Starting a session or deciding which skill applies |
+The commands above are entry points. The pack includes 8 lifecycle skills. Each skill is a structured workflow with steps, verification gates, and anti-rationalization tables. You can also reference any skill directly.
 
 ### Define - Clarify what to build
 
@@ -345,7 +339,7 @@ The portable core stays in shared directories. Host-specific paths are native di
 
 | Layer / consumer | Repository paths | Purpose |
 |---|---|---|
-| Shared workflow core | `skills/` (11 skills) | Portable `SKILL.md` workflows used by every integration |
+| Shared workflow core | `skills/` (8 skills) | Portable `SKILL.md` workflows used by every integration |
 | Shared review material | `agents/` (1 persona), `references/` (7 checklists) | Specialist reviewers and pack-level checklists carried by whole-repo installs |
 | Claude Code adapter | `.claude/commands/` (8 commands), `.claude-plugin/`, `hooks/` | Slash-command wrappers, marketplace metadata, and lifecycle hooks |
 | Gemini CLI adapter | `.gemini/commands/` (8 commands) | Gemini-native TOML command wrappers |

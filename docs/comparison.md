@@ -17,8 +17,8 @@ People often ask how **agent-skills** relates to another "skills for coding agen
 | | **agent-skills** | **Superpowers** |
 |---|---|---|
 | **Core idea** | Encode the full senior-engineering lifecycle as skills | A complete development *methodology* built on composable skills |
-| **Organizing principle** | SDLC **phases** (Define to Ship) behind a meta-skill router | A single disciplined loop: brainstorm, plan, execute, review |
-| **Catalog size** | 11 skills spanning the whole lifecycle | ~14 skills, deep on the inner build loop |
+| **Organizing principle** | SDLC **phases** (Define to Ship), one stage command per phase | A single disciplined loop: brainstorm, plan, execute, review |
+| **Catalog size** | 8 skills spanning the whole lifecycle | ~14 skills, deep on the inner build loop |
 | **Lifecycle coverage** | Broad: idea refinement, API and UI design, security, performance, CI/CD, observability, deprecation, ADRs, launch | Deep but narrow: TDD, debugging, planning, review, skill authoring |
 | **Entry points** | Slash commands mapped 1:1 to phases (`/spec` `/plan` `/build` `/test` `/review`), with a `/build auto` full-plan mode | Skill-chained pipeline (`brainstorming`, `writing-plans`, `subagent-driven-development`) |
 | **Distinctive mechanisms** | Anti-rationalization tables and Red Flags in every skill; a fresh-context **reviewer persona** that `/build` and `/review` start, and `agent-skills land` as the merge gate; reference checklists; a **three-tier eval framework** in CI | Subagent-driven development with a task reviewer (spec + quality) and a fix loop; git-worktree isolation; skills-that-write-skills, pressure-tested |
@@ -43,7 +43,7 @@ Its strengths are real: hand off a sizable chunk and come back to a reviewed res
 
 ### agent-skills (this project)
 
-agent-skills organizes the **entire product lifecycle** as skills, with a meta-skill (`using-agent-skills`) that routes a task to the right one. Every skill carries a **Common Rationalizations** table (the excuses an agent makes to skip a step, each rebutted) and **Red Flags**. Slash commands map one-to-one to lifecycle phases; `/build auto` runs a whole approved plan in one pass; `/build` and `/review` start the `code-reviewer` persona as a subagent, and `agent-skills land` merges only when the checks pass. It keeps a human checkpoint at each phase, ships seven reference checklists including a Definition of Done, and runs across most major agent tools with a single-command install on several of them.
+agent-skills organizes the **entire product lifecycle** as skills, and each stage command names the skill it loads. Every skill carries a **Common Rationalizations** table (the excuses an agent makes to skip a step, each rebutted) and **Red Flags**. Slash commands map one-to-one to lifecycle phases; `/build auto` runs a whole approved plan in one pass; `/build` and `/review` start the `code-reviewer` persona as a subagent, and `agent-skills land` merges only when the checks pass. It keeps a human checkpoint at each phase, ships seven reference checklists including a Definition of Done, and runs across most major agent tools with a single-command install on several of them.
 
 What is newer, and the current point of difference: a **three-tier eval framework** lives in the repo. Tier 1 checks structure, Tier 2 checks that each skill's description carries the vocabulary users actually say and that no two skills collide on routing (deterministic, runs in CI), and Tier 3 grades an agent's real execution trace against per-skill expectations. Superpowers does not ship that kind of in-repo, catalog-wide measurement today. The honest trade-off in the other direction: agent-skills has less of a single opinionated "run" than Superpowers, and neither has yet solved durable cross-session memory well.
 

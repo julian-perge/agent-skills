@@ -84,9 +84,7 @@ const REQUIRED_SECTIONS = [
 // Exemptions live HERE, not in skill frontmatter, so contributors
 // cannot bypass the validator by editing their own skill file.
 // Every entry must have a documented reason.
-const SECTION_EXEMPT_SKILLS = {
-  'using-agent-skills': 'Meta-skill — orchestrates other skills; When-to-Use and Verification are not applicable to a routing document.',
-};
+const SECTION_EXEMPT_SKILLS = {};
 
 // A skills/cmd-<name>/ directory is the Codex entry point for the Claude Code
 // command .claude/commands/<name>.md, because Codex loads skills but not
