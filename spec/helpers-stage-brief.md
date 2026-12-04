@@ -37,7 +37,7 @@ These are all the rules of docs/agents/workflow.md that this stage needs. Do not
 <the output of agent-skills issue 74, from its second line, with the whole body and one comment>
 ```
 
-The sections keep their order in the file and their text byte for byte. The intro loses only its `# ` title line and its first paragraph, which tells the agent to read the whole file. An intro with nothing left is skipped.
+The sections keep their order in the file and their text byte for byte, except two sections of the build and bug stages (see Section map). The intro loses only its `# ` title line and its first paragraph, which tells the agent to read the whole file. An intro with nothing left is skipped.
 
 The issue part prints the whole body, because a build needs its acceptance criteria and verification, and only the newest comment, also whole. In urchin the newest comment is often the long "Agent Brief", and a cut made every trial build run `agent-skills issue <n> --full`. With `--full`, it equals `agent-skills issue <n> --full`. For `review`, the brief prints the task issue under `# Task #<task>`, as the issue part above, then the output of `agent-skills pr <n>`, with its own cuts. The PR part comes last, so the review line stays the last line. A PR with no task gets no task part. The `gh` calls are the calls of `issue`, or of `pr` plus one `issue` call for the task. The user added the task part on 2026-11-15, because the trial review of PR #278 ran `agent-skills issue 273 --full` to read the task.
 
@@ -54,8 +54,17 @@ A section is a `## ` heading and the lines up to the next `## ` heading. Heading
 | `Plan`, `Labels` | plan |
 | `Build` | build, bug |
 | `Review` | review |
+| `Checks`, `Evidence` | build, bug, review |
+| `Unattended` | every stage |
 | `Earlier`, such as blender's `Earlier layout` (old spec and task paths) | no stage |
 | Any other heading, such as blender's `Commit review` | every stage |
+
+For the build and bug stages, two sections keep only the items a build uses, so that a one-task build loads less text before its first edit (issue #23):
+
+- **Helpers:** the table rows of `frontier`, `claim`, `decide`, `next-cmd`, `evidence` and `run`. The build command names the other verbs it uses where it uses them.
+- **Unattended run:** the intro and the `Choices`, `What waits for the user`, `Build subagent` and `Programs with a window` items. The main session reads the whole file and runs the other items.
+
+A row or a list item with no verb or bold label stays, and an indented line goes with the item above it.
 
 An unknown heading goes to every stage, so owner text is never dropped. A known heading that is missing from the file is skipped with no note.
 

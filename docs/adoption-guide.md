@@ -38,7 +38,7 @@ Run the lifecycle in order for the project's first real feature:
 ```
 /spec   →  SPEC.md            (spec-driven-development)
 /plan   →  tasks/plan.md      (planning-and-task-breakdown)
-/build  →  every task, one slice at a time (incremental-implementation + test-driven-development)
+/build  →  every task, one slice at a time (incremental-implementation, plus test-driven-development for code)
 /review →  before every merge  (code-review-and-quality)
 ```
 
