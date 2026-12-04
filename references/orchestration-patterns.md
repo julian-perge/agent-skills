@@ -45,33 +45,24 @@ A slash command that wraps one persona with the project's skills. Saves the user
 
 ---
 
-### 3. Parallel fan-out with merge
+### 3. Reviewer subagent, then a program as the merge gate
 
-Multiple personas operate on the same input concurrently, each producing an independent report. A merge step (in the main agent's context) synthesizes them into a single decision.
+A stage starts one reviewer persona as a subagent. The reviewer did not write the code, so its review comes from a fresh context. A program, not a persona, then decides the merge.
 
 ```
-                    ┌─→ code-reviewer    ─┐
-/ship → fan out  ───┼─→ security-auditor ─┤→ merge → go/no-go + rollback
-                    └─→ test-engineer    ─┘
+/build → main session writes the code → code-reviewer subagent → report → main session → agent-skills land <pr> → merge
 ```
 
 **Use when:**
-- The sub-tasks are genuinely independent (no shared mutable state, no ordering dependency)
-- Each sub-agent benefits from its own context window
-- The merge step is small enough to stay in the main context
-- Wall-clock latency matters
+- The review must come from a context that did not write the code
+- The main session needs its context for the choices that wait for the user
+- The merge must depend on checks that a program runs, not on the judgment of a model
 
-**Examples in this repo:** `/ship`.
+**Examples in this repo:** `/build` and `/review`. Both start `code-reviewer` as a subagent. `agent-skills land <pr>` runs the checks of the repo and merges only when they pass and a review decision covers the head of the pull request.
 
-**Cost:** N parallel sub-agent contexts + one merge turn. Higher than direct invocation, but faster wall-clock and produces better reports because each sub-agent stays focused on its single perspective.
+**Cost:** one subagent context for each review, plus one more when the main session wrote code after the review.
 
-**Validation checklist before adopting this pattern:**
-- [ ] Can I run all sub-agents at the same time without ordering issues?
-- [ ] Does each persona produce a different *kind* of finding, not just the same finding from a different angle?
-- [ ] Will the merge step fit in the main agent's remaining context?
-- [ ] Is the user's wait time long enough that parallelism is actually noticeable?
-
-If any answer is "no," fall back to direct invocation or a single-persona command.
+No command in this repo fans out to several personas in parallel. Add such a command only after it meets the bar in [When to add a new pattern to this catalog](#when-to-add-a-new-pattern-to-this-catalog).
 
 ---
 
@@ -80,12 +71,12 @@ If any answer is "no," fall back to direct invocation or a single-persona comman
 The user runs slash commands in a defined order, carrying context (or commit history) between them. There is no orchestrator agent — the user IS the orchestrator.
 
 ```
-user runs:  /spec  →  /plan  →  /build  →  /test  →  /review  →  /ship
+user runs:  /spec  →  /plan  →  /build  →  /test  →  /review  →  agent-skills land
 ```
 
 **Use when:** the workflow has dependencies (each step needs the previous step's output) and human judgment between steps adds value.
 
-**Examples in this repo:** the entire DEFINE → PLAN → BUILD → VERIFY → REVIEW → SHIP lifecycle.
+**Examples in this repo:** the entire DEFINE → PLAN → BUILD → VERIFY → REVIEW lifecycle, which ends with `agent-skills land`.
 
 **Cost:** one sub-agent context per step. Free for the orchestration layer because there is no orchestrator agent.
 
@@ -124,7 +115,7 @@ Plugin subagents go in `agents/` at the plugin root. This repo is a plugin (`.cl
 
 ### Subagents vs. Agent Teams
 
-Claude Code has two parallelism primitives. Pattern 3 (parallel fan-out with merge) maps to **subagents**. If you need teammates that talk to each other, use **Agent Teams** instead.
+Claude Code has two parallelism primitives. Pattern 3 (reviewer subagent) maps to **subagents**. If you need teammates that talk to each other, use **Agent Teams** instead.
 
 | | Subagents | Agent Teams |
 |--|-----------|-------------|
@@ -134,7 +125,7 @@ Claude Code has two parallelism primitives. Pattern 3 (parallel fan-out with mer
 | Status | Stable | Experimental — requires `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` |
 | Cost | Lower | Higher — each teammate is a separate Claude instance |
 
-**The personas in this repo work in both modes.** When spawned as subagents (e.g. by `/ship`), they report findings to the main session. When spawned as teammates (`Spawn a teammate using the security-auditor agent type…`), they can challenge each other's findings directly. The persona definition is the same; only the spawning context changes.
+**The personas in this repo work in both modes.** When spawned as subagents (e.g. by `/build`), they report findings to the main session. When spawned as teammates (`Spawn a teammate using the security-auditor agent type…`), they can challenge each other's findings directly. The persona definition is the same; only the spawning context changes.
 
 One subtlety: the `skills` and `mcpServers` frontmatter fields in a persona are honored when it runs as a subagent but **ignored when it runs as a teammate** — teammates load skills and MCP servers from your project and user settings, the same as a regular session. If a persona depends on a specific skill or MCP server being loaded, configure it at the session level so it's available in both modes.
 
@@ -167,13 +158,13 @@ The fields that DO work in plugin agents are: `name`, `description`, `tools`, `d
 
 ### Spawning multiple subagents in parallel
 
-In Claude Code, parallel fan-out (Pattern 3) requires issuing **multiple Agent tool calls in a single assistant turn**. Sequential turns serialize execution. `/ship` calls this out explicitly. Any new orchestrator command should do the same.
+In Claude Code, subagents run in parallel only when one assistant turn issues **several Agent tool calls**. Sequential turns serialize execution. No command in this repo needs that today, because each stage starts one reviewer. A new command that runs subagents in parallel must issue its calls in one turn.
 
 ---
 
 ## Worked example: Agent Teams for competing-hypothesis debugging
 
-This example shows when to reach for **Agent Teams** instead of `/ship`'s subagent fan-out. The two patterns look similar from a distance — both spawn the same three personas — but the value comes from a different place.
+This example shows when to reach for **Agent Teams** instead of a subagent fan-out. The two look similar: both start three investigators. But the value comes from a different place.
 
 ### The scenario
 
@@ -186,19 +177,19 @@ Plausible root causes (mutually exclusive, all fit the symptoms):
 3. A missing index on a query that scales with cart size
 4. A flaky third-party API where the SDK retries silently before timing out
 
-A single agent will pick the first plausible theory and stop investigating. A `/ship`-style subagent fan-out would have each persona report independently — but their reports never meet, so nothing rules out the wrong theories.
+A single agent will pick the first plausible theory and stop investigating. A subagent fan-out would have each investigator report independently — but their reports never meet, so nothing rules out the wrong theories.
 
 This is exactly the case the Agent Teams docs describe: *"With multiple independent investigators actively trying to disprove each other, the theory that survives is much more likely to be the actual root cause."*
 
-### Why this is *not* a `/ship` job
+### Why this is *not* a subagent job
 
-| | `/ship` (subagents) | Agent Teams |
-|--|--------------------|-------------|
+| | Subagents | Agent Teams |
+|--|-----------|-------------|
 | Sub-agents see | The same diff, different lenses | A shared task list, each other's messages |
 | Output | Three independent reports → one merge | Adversarial debate → consensus root cause |
 | Right when | You want a verdict on a known artifact | You want to *find* the artifact among hypotheses |
 
-`/ship` is a verdict; Agent Teams is an investigation.
+Subagents give a verdict. Agent Teams run an investigation.
 
 ### Setup (one-time, per-environment)
 
@@ -262,7 +253,7 @@ Always cleanup through the lead, not a teammate (per the docs: teammates lack fu
 
 ### Cost expectation
 
-Three Sonnet teammates running for ~10–15 minutes of investigation costs noticeably more than the same three personas spawned as subagents by `/ship`. The justification is *quality of conclusion* — for production debugging where the wrong fix is expensive, the extra tokens are a bargain. For a routine PR review, stick with `/ship`.
+Three Sonnet teammates running for ~10–15 minutes of investigation costs noticeably more than the same three investigators spawned as subagents. The justification is *quality of conclusion* — for production debugging where the wrong fix is expensive, the extra tokens are a bargain. For a routine PR review, use the `code-reviewer` subagent that `/build` and `/review` start.
 
 ### Anti-pattern in this scenario
 
@@ -270,7 +261,7 @@ Do **not** rebuild this as a `/debug` slash command that fans out subagents. Sub
 
 ### When *not* to use Agent Teams
 
-- Production-bound verdict on a known diff → use `/ship` (subagents).
+- Verdict on a known diff → the `code-reviewer` subagent, then `agent-skills land` (Pattern 3).
 - One specialist perspective on one artifact → direct persona invocation.
 - Sequential lifecycle (spec → plan → build) → user-driven slash commands (Pattern 4).
 - Read-heavy research with a small digest → built-in `Explore` subagent.
@@ -329,14 +320,14 @@ An agent that calls `/spec`, then `/plan`, then `/build`, etc. on the user's beh
 
 ### D. Deep persona trees
 
-`/ship` calls a `pre-ship-coordinator` that calls a `quality-coordinator` that calls `code-reviewer`.
+`/build` calls a `pre-merge-coordinator` that calls a `quality-coordinator` that calls `code-reviewer`.
 
 **Why it fails:**
 - Each layer adds latency and tokens with no decision value
 - Debugging becomes a multi-level investigation
 - The leaf personas lose context to multiple summarization steps
 
-**What to do instead:** keep the orchestration depth at most 1 (slash command → personas). The merge happens in the main agent.
+**What to do instead:** keep the orchestration depth at most 1 (slash command → persona). The main agent handles the result.
 
 ---
 
@@ -349,11 +340,11 @@ Is the work one perspective on one artifact?
 ├── Yes → Direct invocation. Stop.
 └── No  → Will the same composition repeat?
          ├── No  → Direct invocation, ad hoc. Stop.
-         └── Yes → Are sub-tasks independent?
-                  ├── No  → Sequential slash commands run by user (Pattern 4).
-                  └── Yes → Parallel fan-out with merge (Pattern 3).
-                           Validate against the checklist above.
-                           If any check fails → fall back to single-persona command (Pattern 2).
+         └── Yes → Does each step need the output of the step before it?
+                  ├── Yes → Sequential slash commands run by user (Pattern 4).
+                  └── No  → Single-persona command (Pattern 2).
+                           When the review must come from a fresh context,
+                           start the reviewer as a subagent (Pattern 3).
 ```
 
 ---

@@ -17,7 +17,7 @@ Three layers, each with a distinct job:
 |-------|-----------|---------|------------------|
 | **Skill** | A workflow with steps and exit criteria | `code-review-and-quality` | The *how* — invoked from inside a persona or command |
 | **Persona** | A role with a perspective and an output format | `code-reviewer` | The *who* — adopts a viewpoint, produces a report |
-| **Command** | A user-facing entry point | `/review`, `/ship` | The *when* — composes personas and skills |
+| **Command** | A user-facing entry point | `/build`, `/review` | The *when* — composes personas and skills |
 
 The user (or a slash command) is the orchestrator. **Personas do not call other personas.** Skills are mandatory hops inside a persona's workflow.
 
@@ -36,45 +36,41 @@ Pick this when there's a repeatable workflow you'd otherwise re-explain every ti
 
 - `/webperf` → wraps `web-performance-auditor` for performance-focused audits on web apps
 
-`/review` and `/test` are not persona wrappers. They run the `code-review-and-quality` and `test-driven-development` skills in the main session, where the conversation's context is. To get `code-reviewer` or `test-engineer` in a fresh context, invoke the persona directly or run `/ship`.
+`/review` and `/test` are not persona wrappers. They run the `code-review-and-quality` and `test-driven-development` skills in the main session, where the conversation's context is. To get `code-reviewer` in a fresh context, invoke the persona directly.
 
-### Slash command (orchestrator — fan-out)
-Pick this only when **independent** investigations can run in parallel and produce reports that a single agent then merges.
+### Stage that starts the reviewer subagent
+Pick this when a review must come from a context that did not write the code.
 
-- `/ship` → fans out to `code-reviewer` + `security-auditor` + `test-engineer` in parallel, then synthesizes their reports into a go/no-go decision
+- `/build` starts `code-reviewer` as a subagent to review its pull request.
+- `/review` starts `code-reviewer` as a subagent only to review the fixes that its own session committed, and to post the review decision.
 
-This is the only orchestration pattern this repo endorses. See [references/orchestration-patterns.md](../references/orchestration-patterns.md) for the full pattern catalog and anti-patterns.
+`agent-skills land <pr>` is the merge gate. It is a program, not a persona. It runs the checks of the repo, and it refuses to merge when a check fails or when no review decision covers the head of the pull request. No command in this plugin fans out to several personas. See [references/orchestration-patterns.md](../references/orchestration-patterns.md) for the full pattern catalog and anti-patterns.
 
 ## Decision matrix
 
 ```
 Is the work a single perspective on a single artifact?
-├── Yes → Direct persona invocation
-└── No  → Are the sub-tasks independent (no shared mutable state, no ordering)?
-         ├── Yes → Slash command with parallel fan-out (e.g. /ship)
-         └── No  → Sequential slash commands run by the user (/spec → /plan → /build → /test → /review)
+├── Yes → Direct persona invocation, or a stage that starts the persona as a subagent (/build, /review)
+└── No  → Sequential slash commands run by the user (/spec → /plan → /build → /test → /review)
 ```
 
 ## Worked example: valid orchestration
 
-`/ship` is the canonical fan-out orchestrator in this repo:
+`/build` is the main example in this repo:
 
 ```
-/ship
-  ├── (parallel) code-reviewer    → review report
-  ├── (parallel) security-auditor → audit report
-  └── (parallel) test-engineer    → coverage report
-                  ↓
-        merge phase (main agent)
-                  ↓
-        go/no-go decision + rollback plan
+/build <task>
+  ├── main session: implement, commit, open the pull request
+  ├── (subagent) code-reviewer → applies small findings, posts the review decision, returns a report
+  ├── main session: asks the user about open choices, fixes them, starts a new reviewer when it wrote code
+  └── agent-skills land <pr> → checks pass → merge
 ```
 
 Why this works:
-- Each sub-agent operates on the same diff but produces a **different perspective**
-- They have no dependencies on each other → genuine parallelism, real wall-clock savings
-- Each runs in a fresh context window → main session stays uncluttered
-- The merge step is small and benefits from full context, so it stays in the main agent
+- The reviewer runs in a fresh context, so the review does not come from the context that wrote the code
+- The main session keeps the full context, so it handles the choices that wait for the user
+- The merge gate is a program, so a merge does not depend on the judgment of a model
+- The depth is one: the stage starts one persona, and the persona starts none
 
 ## Worked example: invalid orchestration (do not build this)
 
@@ -107,7 +103,7 @@ Why this fails:
 
 The personas in this repo are designed to work as Claude Code subagents and as Agent Teams teammates without modification:
 
-- **As subagents:** auto-discovered when this plugin is enabled (no path config needed). Use the Agent tool with `subagent_type: code-reviewer` (or `security-auditor`, `test-engineer`). `/ship` is the canonical example.
+- **As subagents:** auto-discovered when this plugin is enabled (no path config needed). Use the Agent tool with `subagent_type: code-reviewer`. `/build` is the main example.
 - **As Agent Teams teammates** (experimental, requires `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`): reference the same persona name when spawning a teammate. The persona's body is **appended to** the teammate's system prompt as additional instructions (not a replacement), so your persona text sits on top of the team-coordination instructions the lead installs (SendMessage, task-list tools, etc.).
 
 Subagents only report results back to the main agent. Agent Teams let teammates message each other directly. Use subagents when reports are enough; use Agent Teams when sub-agents need to challenge each other's findings (e.g. competing-hypothesis debugging). See [references/orchestration-patterns.md](../references/orchestration-patterns.md) for the full mapping.

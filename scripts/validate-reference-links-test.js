@@ -427,14 +427,14 @@ test('slugs come from the rendered heading text, not its markdown', () => {
   // Real headings in the pack carry emphasis, code spans and links.
   const root = makeSandbox();
   writeFile(root, 'skills/hardening/SKILL.md', [
-    'See [a](references/patterns.md#why-this-is-not-a-ship-job).',
+    'See [a](references/patterns.md#why-this-is-not-a-review-job).',
     'See [b](references/patterns.md#owasp-top-10).',
     'See [c](references/patterns.md#snake_case-names-stay).',
     'See [d](references/patterns.md#closing-hashes).',
     '',
   ].join('\n'));
   writeFile(root, 'skills/hardening/references/patterns.md', [
-    '### Why this is *not* a `/ship` job',
+    '### Why this is *not* a `/review` job',
     '## [OWASP](https://owasp.org/Top10/) Top 10',
     '## snake_case names stay',
     '## Closing hashes ##',
