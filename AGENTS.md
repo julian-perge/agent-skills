@@ -41,7 +41,6 @@ Instead, the agent must internally follow this lifecycle:
 - BUILD → `incremental-implementation` + `test-driven-development`
 - VERIFY → `debugging-and-error-recovery`
 - REVIEW → `code-review-and-quality`
-- SHIP → `shipping-and-launch`
 
 ### Execution Model
 

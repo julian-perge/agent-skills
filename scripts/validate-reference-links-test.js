@@ -193,7 +193,7 @@ test('counts errors from SKILL.md and its reference files together', () => {
 test('fails when a link points at a checklist that no longer exists', () => {
   const root = makeSandbox();
   writeFile(root, 'references/definition-of-done.md', '# Definition of Done\n');
-  writeFile(root, 'skills/shipping-and-launch/SKILL.md', 'See `../../references/renamed.md`.\n');
+  writeFile(root, 'skills/launch/SKILL.md', 'See `../../references/renamed.md`.\n');
 
   const result = run(root);
 

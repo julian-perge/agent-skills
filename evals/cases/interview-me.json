@@ -21,8 +21,8 @@
         "owner": "test-driven-development"
       },
       {
-        "prompt": "Deploy the current build to staging",
-        "owner": "shipping-and-launch"
+        "prompt": "Break the approved spec into small ordered tasks",
+        "owner": "planning-and-task-breakdown"
       }
     ]
   },

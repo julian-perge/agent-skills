@@ -21,8 +21,8 @@
     ],
     "negative": [
       {
-        "prompt": "Deploy this to production now",
-        "owner": "shipping-and-launch"
+        "prompt": "Write an ADR that records why we chose Postgres over MongoDB",
+        "owner": "documentation-and-adrs"
       },
       {
         "prompt": "Write a failing test for the bug before fixing it",

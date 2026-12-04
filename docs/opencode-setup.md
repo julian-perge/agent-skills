@@ -169,7 +169,6 @@ OpenCode does not require slash commands, but if you prefer them see the next se
 - BUILD → `incremental-implementation` + `test-driven-development`
 - VERIFY → `debugging-and-error-recovery`
 - REVIEW → `code-review-and-quality`
-- SHIP → `shipping-and-launch`
 
 ### Copy the optional slash commands
 
