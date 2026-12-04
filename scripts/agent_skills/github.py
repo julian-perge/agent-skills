@@ -597,9 +597,9 @@ class GitHub:
         ).splitlines()
 
     def unpushed_in_submodules(self, checkout: str) -> list[str]:
-        """One commit per submodule that holds a commit that none of its remotes has.
+        """One commit per submodule that holds work that none of its remotes has.
 
-        Such a commit can also be a branch or a stash that none of its remotes has.
+        The work can be a commit, a branch or a stash.
 
         A linked worktree keeps the git folders of its submodules inside itself, so such a commit
         goes away with the worktree.
