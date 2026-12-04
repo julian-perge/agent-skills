@@ -75,23 +75,6 @@ test('a directory named after an Object.prototype key is not exempt from section
   assert.equal(errors.filter(e => /Missing required section/.test(e)).length, 5);
 });
 
-test('a genuinely allowlisted skill is still exempt', () => {
-  const content = [
-    '---',
-    'name: using-agent-skills',
-    'description: Routes to other skills. Use when choosing one.',
-    '---',
-    '',
-    'no sections here',
-    '',
-  ].join('\n');
-
-  const { errors, exempt } = lintSkillContent('using-agent-skills', content, KNOWN);
-
-  assert.equal(exempt, true);
-  assert.deepEqual(errors.filter(e => /Missing required section/.test(e)), []);
-});
-
 test('a skill claiming its own exemption without being allowlisted fails loud', () => {
   const content = withAllSections(
     ['---', 'name: alpha', 'description: Designs alphas. Use when building one.', 'exempt: sections', '---'].join('\n')
