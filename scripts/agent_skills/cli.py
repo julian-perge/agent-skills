@@ -8,10 +8,11 @@ import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
-from agent_skills import REFUSED, CliError, brief, land, render, run, tracker
-from agent_skills.github import GitHub, Runner, run_process
+from agent_skills import REFUSED, CliError
+lazy from agent_skills import brief, land, render, run, tracker
+lazy from agent_skills.github import GitHub, Runner, run_process
 
-Handler = Callable[[GitHub, argparse.Namespace], str]
+type Handler = Callable[[GitHub, argparse.Namespace], str]
 GATE_FILE = "docs/agents/workflow.md"
 REVIEWS_DIR = "docs/reviews"
 # These repos may have a GitHub origin and must still never push, so land --local accepts them.
@@ -1434,19 +1435,19 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: list[str] | None = None, runner: Runner = run_process) -> int:
+def main(argv: list[str] | None = None, runner: Runner | None = None) -> int:
     try:
         args = build_parser().parse_args(argv)
     except SystemExit as stop:
         return int(stop.code or 0)
     if args.verb == "run":
         try:
-            return run.run_verb(GitHub(runner, args.repo), args, args.run_parser)
+            return run.run_verb(GitHub(runner or run_process, args.repo), args, args.run_parser)
         except SystemExit as stop:
             return int(stop.code or 0)
     handler: Handler = args.handler
     try:
-        output = handler(GitHub(runner, args.repo), args)
+        output = handler(GitHub(runner or run_process, args.repo), args)
     except CliError as error:
         print(error, file=sys.stderr)
         return error.code

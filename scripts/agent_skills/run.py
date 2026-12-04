@@ -13,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import TextIO
 
-from agent_skills.github import GitHub
+lazy from agent_skills.github import GitHub
 
 USAGE = 125
 NOT_EXECUTABLE = 126
