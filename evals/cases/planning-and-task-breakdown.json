@@ -17,8 +17,7 @@
     ],
     "negative": [
       {
-        "prompt": "Debug the crash on startup",
-        "owner": "debugging-and-error-recovery"
+        "prompt": "Debug the crash on startup"
       },
       {
         "prompt": "Encode the output so it is safe against XSS",

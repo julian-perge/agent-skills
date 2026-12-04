@@ -181,7 +181,7 @@ Reference other skills by name:
 
 ```markdown
 Follow the `test-driven-development` skill for writing tests.
-If the build breaks, use the `debugging-and-error-recovery` skill.
+Before merge, use the `code-review-and-quality` skill.
 ```
 
 Don't duplicate content between skills — reference and link instead.

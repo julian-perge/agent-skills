@@ -158,7 +158,6 @@ Explicit user phrases (“follow TDD”, “use code-review-and-quality”) stil
 | Planning tasks | `planning-and-task-breakdown` |
 | Implementing | `incremental-implementation`, `frontend-ui-engineering` |
 | Testing | `test-driven-development` |
-| Debugging | `debugging-and-error-recovery` |
 | Reviewing | `code-review-and-quality` |
 | Security / performance | `security-and-hardening`, `performance-optimization` |
 | Ship | `shipping-and-launch` |

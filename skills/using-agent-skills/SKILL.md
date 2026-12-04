@@ -24,7 +24,7 @@ Task arrives
     │   ├── UI work? ─────────────────→ frontend-ui-engineering
     │   └── Stakes high / unfamiliar code? ──→ doubt-driven-development
     ├── Writing/running tests? ────────→ test-driven-development
-    ├── Something broke? ──────────────→ debugging-and-error-recovery
+    ├── Something broke? ──────────────→ test-driven-development (failing test first)
     ├── Reviewing code? ───────────────→ code-review-and-quality
     │   ├── Too complex? ─────────────→ /simplify (built into Claude Code)
     │   ├── Security concerns? ───────→ security-and-hardening
@@ -147,7 +147,7 @@ For a complete feature, the typical skill sequence is:
 11. shipping-and-launch         → Deploy safely
 ```
 
-Not every task needs every skill. A bug fix might only need: `debugging-and-error-recovery` → `test-driven-development` → `code-review-and-quality`.
+Not every task needs every skill. A bug fix might only need: `test-driven-development` → `code-review-and-quality`.
 
 ## Quick Reference
 
@@ -161,7 +161,6 @@ Not every task needs every skill. A bug fix might only need: `debugging-and-erro
 | Build | doubt-driven-development | Adversarial fresh-context review of every non-trivial decision |
 | Build | frontend-ui-engineering | Production-quality UI with accessibility |
 | Verify | test-driven-development | Failing test first, then make it pass |
-| Verify | debugging-and-error-recovery | Reproduce → localize → fix → guard |
 | Review | code-review-and-quality | Five-axis review with quality gates |
 | Review | /simplify (built into Claude Code) | Preserve behavior while reducing unnecessary complexity |
 | Review | security-and-hardening | OWASP prevention, input validation, least privilege |

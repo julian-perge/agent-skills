@@ -25,7 +25,7 @@ The agent should automatically map user intent to skills:
 
 - Feature / new functionality → `spec-driven-development`, then `incremental-implementation`, `test-driven-development`
 - Planning / breakdown → `planning-and-task-breakdown`
-- Bug / failure / unexpected behavior → `debugging-and-error-recovery`
+- Bug / failure / unexpected behavior → `test-driven-development`, starting with a failing test that reproduces it
 - Code review → `code-review-and-quality`
 - Refactoring / simplification → the built-in `/simplify` of Claude Code
 - UI work → `frontend-ui-engineering`
@@ -39,7 +39,7 @@ Instead, the agent must internally follow this lifecycle:
 - DEFINE → `spec-driven-development`
 - PLAN → `planning-and-task-breakdown`
 - BUILD → `incremental-implementation` + `test-driven-development`
-- VERIFY → `debugging-and-error-recovery`
+- VERIFY → `test-driven-development`
 - REVIEW → `code-review-and-quality`
 - SHIP → `shipping-and-launch`
 
