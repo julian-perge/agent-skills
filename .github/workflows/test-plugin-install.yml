@@ -61,6 +61,9 @@ jobs:
       - name: Test the agent-skills CLI
         run: uv run python -m unittest discover -s scripts/agent_skills/tests
 
+      - name: Start the agent-skills launcher
+        run: bin/agent-skills --help
+
   validate-commands:
     name: Validate command parity and description sync
     runs-on: ubuntu-latest
