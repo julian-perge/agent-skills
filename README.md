@@ -39,7 +39,7 @@ In Claude Code these install as plugin commands. Where a built-in command has th
 
 **`/build`** implements every task of the plan in one run. When there is no plan, it generates one and asks you to approve it once. **`/build one`** stops after the next task. The whole-plan run removes the human stepping *between* tasks, not the verification: every task is still test-driven and committed individually, and it pauses on failures or risky steps.
 
-Skills also activate automatically based on what you're doing — building UI triggers `frontend-ui-engineering`, and so on.
+Skills also activate automatically based on what you're doing — fixing a bug triggers `test-driven-development`, and so on.
 
 ---
 
@@ -48,7 +48,7 @@ Skills also activate automatically based on what you're doing — building UI tr
 **Fastest path — any agent, one command.** The open [skills CLI](https://github.com/vercel-labs/skills) installs into 70+ agents (Claude Code, Cursor, Codex, Copilot, Cline, and more):
 
 ```bash
-npx skills add addyosmani/agent-skills            # install all 13 skills
+npx skills add addyosmani/agent-skills            # install all 12 skills
 npx skills add addyosmani/agent-skills --list     # browse before installing
 ```
 
@@ -235,9 +235,9 @@ Already installed? How you roll the pack out depends on your codebase. The **[Ad
 
 ---
 
-## All 13 Skills
+## All 12 Skills
 
-The commands above are entry points. The pack includes 13 skills total — 12 lifecycle skills plus the `using-agent-skills` meta-skill. Each skill is a structured workflow with steps, verification gates, and anti-rationalization tables. You can also reference any skill directly.
+The commands above are entry points. The pack includes 12 skills total — 11 lifecycle skills plus the `using-agent-skills` meta-skill. Each skill is a structured workflow with steps, verification gates, and anti-rationalization tables. You can also reference any skill directly.
 
 ### Meta - Discover which skill applies
 
@@ -265,7 +265,6 @@ The commands above are entry points. The pack includes 13 skills total — 12 li
 |-------|-------------|----------|
 | [incremental-implementation](skills/incremental-implementation/SKILL.md) | Thin vertical slices - implement, test, verify, commit. Feature flags, safe defaults, rollback-friendly changes | Any change touching more than one file |
 | [test-driven-development](skills/test-driven-development/SKILL.md) | Red-Green-Refactor, test pyramid (80/15/5), test sizes, DAMP over DRY, Beyonce Rule, browser testing | Implementing logic, fixing bugs, or changing behavior |
-| [frontend-ui-engineering](skills/frontend-ui-engineering/SKILL.md) | Component architecture, design systems, state management, responsive design, WCAG 2.1 AA accessibility | Building or modifying user-facing interfaces |
 
 ### Review - Quality gates before merge
 
@@ -352,7 +351,7 @@ The portable core stays in shared directories. Host-specific paths are native di
 
 | Layer / consumer | Repository paths | Purpose |
 |---|---|---|
-| Shared workflow core | `skills/` (13 skills) | Portable `SKILL.md` workflows used by every integration |
+| Shared workflow core | `skills/` (12 skills) | Portable `SKILL.md` workflows used by every integration |
 | Shared review material | `agents/` (4 personas), `references/` (7 checklists) | Specialist reviewers and pack-level checklists carried by whole-repo installs |
 | Claude Code adapter | `.claude/commands/` (8 commands), `.claude-plugin/`, `hooks/` | Slash-command wrappers, marketplace metadata, and lifecycle hooks |
 | Gemini CLI adapter | `.gemini/commands/` (8 commands) | Gemini-native TOML command wrappers |

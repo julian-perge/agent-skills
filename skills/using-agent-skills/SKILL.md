@@ -21,7 +21,6 @@ Task arrives
     ├── New project/feature/change? ──→ spec-driven-development
     ├── Have a spec, need tasks? ──────→ planning-and-task-breakdown
     ├── Implementing code? ────────────→ incremental-implementation
-    │   └── UI work? ─────────────────→ frontend-ui-engineering
     ├── Writing/running tests? ────────→ test-driven-development
     ├── Something broke? ──────────────→ test-driven-development (failing test first)
     ├── Reviewing code? ───────────────→ code-review-and-quality
@@ -156,7 +155,6 @@ Not every task needs every skill. A bug fix might only need: `test-driven-develo
 | Define | spec-driven-development | Requirements and acceptance criteria before code |
 | Plan | planning-and-task-breakdown | Decompose into small, verifiable tasks |
 | Build | incremental-implementation | Thin vertical slices, test each before expanding |
-| Build | frontend-ui-engineering | Production-quality UI with accessibility |
 | Verify | test-driven-development | Failing test first, then make it pass |
 | Review | code-review-and-quality | Five-axis review with quality gates |
 | Review | /simplify (built into Claude Code) | Preserve behavior while reducing unnecessary complexity |

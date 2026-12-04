@@ -22,7 +22,7 @@ docs/         → Setup guides for different tools
 
 **Define:** interview-me, idea-refine, spec-driven-development
 **Plan:** planning-and-task-breakdown
-**Build:** incremental-implementation, test-driven-development, frontend-ui-engineering
+**Build:** incremental-implementation, test-driven-development
 **Review:** code-review-and-quality, security-and-hardening, performance-optimization
 **Ship:** documentation-and-adrs, shipping-and-launch
 

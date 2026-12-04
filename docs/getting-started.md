@@ -87,7 +87,8 @@ Before deploy:       shipping-and-launch
 
 Don't load all skills at once — it wastes context. Load skills relevant to the current task:
 
-- Working on UI? Load `frontend-ui-engineering`
+- Fixing a bug? Load `test-driven-development`
+- Reviewing a change? Load `code-review-and-quality`
 
 ## Skill Anatomy
 
@@ -149,7 +150,7 @@ The `references/` directory contains supplementary checklists:
 | `testing-patterns.md` | test-driven-development |
 | `performance-checklist.md` | performance-optimization |
 | `security-checklist.md` | security-and-hardening |
-| `accessibility-checklist.md` | frontend-ui-engineering |
+| `accessibility-checklist.md` | UI work |
 | `definition-of-done.md` | all skills / every change |
 | `orchestration-patterns.md` | slash commands and personas |
 

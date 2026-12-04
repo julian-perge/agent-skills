@@ -146,7 +146,7 @@ Project skills in `.cursor/skills/` take precedence for **this** repo’s workfl
 1. **Discover** — `using-agent-skills` maps task phase → skill name.
 2. **Read** — full process in `.cursor/skills/<name>/SKILL.md`.
 3. **Deep dive** — `reference.md`, `references/*.md`, or linked checklists when the skill says so.
-4. **Combine** — e.g. `incremental-implementation` + `frontend-ui-engineering` for a UI slice.
+4. **Combine** — e.g. `incremental-implementation` + `test-driven-development` for a feature slice.
 
 Explicit user phrases (“follow TDD”, “use code-review-and-quality”) still help if the agent drifts.
 
@@ -156,7 +156,7 @@ Explicit user phrases (“follow TDD”, “use code-review-and-quality”) stil
 |----------|--------|
 | Clarifying requirements | `interview-me`, `idea-refine`, `spec-driven-development` |
 | Planning tasks | `planning-and-task-breakdown` |
-| Implementing | `incremental-implementation`, `frontend-ui-engineering` |
+| Implementing | `incremental-implementation` |
 | Testing | `test-driven-development` |
 | Reviewing | `code-review-and-quality` |
 | Security / performance | `security-and-hardening`, `performance-optimization` |

@@ -117,7 +117,6 @@ Map the user's intent to the matching skill automatically:
 - Planning / breakdown → `planning-and-task-breakdown`
 - Bug / failure / unexpected behavior → `test-driven-development`, starting with a failing test that reproduces it
 - Code review → `code-review-and-quality`
-- UI work → `frontend-ui-engineering`
 
 ## Execution Model
 
