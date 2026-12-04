@@ -275,7 +275,7 @@ The commands above are entry points. The pack includes 11 skills total — 10 li
 
 | Skill | What It Does | Use When |
 |-------|-------------|----------|
-| [documentation-and-adrs](skills/documentation-and-adrs/SKILL.md) | Architecture Decision Records, API docs, inline documentation standards - document the *why* | Making architectural decisions, changing APIs, or shipping features |
+| [documentation-and-adrs](skills/documentation-and-adrs/SKILL.md) | Architecture Decision Records, API docs, README and changelog structure, docs drift - document the *why* | Making architectural decisions, changing APIs, or shipping features |
 
 ---
 
