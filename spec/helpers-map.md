@@ -44,7 +44,7 @@ Every module spec inherits this section and states only its differences.
 ### Tech stack
 
 - Python 3.11 or later, run through uv, so that every host runs one uv-managed CPython and not the first `python3` on PATH. `bin/agent-skills` starts with `#!/usr/bin/env -S uv run --script` and a PEP 723 block. `pyproject.toml` describes the `scripts/agent_skills` package for the tests. uv must be on PATH on every host.
-- A third-party dependency is allowed when it removes code that the repo would keep by hand. Add it to both the PEP 723 block of `bin/agent-skills` and `pyproject.toml`. PyGithub and GitPython do not replace `github.py`: PyGithub needs a token and has no GraphQL client for the sub-issue and review-thread queries, and GitPython runs the `git` binary for most work, with the same path forms and weak worktree support.
+- A third-party dependency is allowed when it removes code that the repo would keep by hand. Add it to both the PEP 723 block of `bin/agent-skills` and `pyproject.toml`. PyGithub and GitPython do not replace `github.py`. Its reads are nested GraphQL queries (an issue with its parent, sub-issues, blockers and comments, or a pull request with `closingIssuesReferences`, which REST does not have), so the typed REST objects of PyGithub would need a call per item, and its `graphql_query` only replaces `gh api graphql` with an equal call plus a token. GitPython runs the `git` binary for most work, with the same path forms and weak worktree support. A `gh alias` does not replace a call either: it lives in the config of each host, not in the repo.
 - `gh` 2.94 or later (sub-issue support) and `git`.
 - The fork's existing Node validators stay as they are.
 
