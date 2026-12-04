@@ -20,8 +20,7 @@
         "prompt": "Debug the crash on startup"
       },
       {
-        "prompt": "Encode the output so it is safe against XSS",
-        "owner": "security-and-hardening"
+        "prompt": "Encode the output so it is safe against XSS"
       }
     ]
   },

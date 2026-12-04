@@ -79,7 +79,7 @@ For comprehensive coverage, load skills by phase:
 ```
 Starting a project:  spec-driven-development → planning-and-task-breakdown
 During development:  incremental-implementation + test-driven-development
-Before merge:        code-review-and-quality + security-and-hardening
+Before merge:        code-review-and-quality
 Before deploy:       shipping-and-launch
 ```
 
@@ -149,7 +149,7 @@ The `references/` directory contains supplementary checklists:
 |-----------|----------|
 | `testing-patterns.md` | test-driven-development |
 | `performance-checklist.md` | performance-optimization |
-| `security-checklist.md` | security-and-hardening |
+| `security-checklist.md` | code-review-and-quality |
 | `accessibility-checklist.md` | UI work |
 | `definition-of-done.md` | all skills / every change |
 | `orchestration-patterns.md` | slash commands and personas |

@@ -45,7 +45,7 @@ The depth behind these items lives in `code-review-and-quality` (the five-axis r
 - [ ] Documentation describes the current state in timeless language, not the change history
 
 ### Ship-readiness
-- [ ] Security implications reviewed for any untrusted input, auth, or data handling (see `security-and-hardening`)
+- [ ] Security implications reviewed for any untrusted input, auth, or data handling (see `security-checklist.md`)
 - [ ] Observability in place for new critical paths (logs, metrics, traces)
 - [ ] Rollback path exists for anything risky (see `shipping-and-launch`)
 - [ ] The human has reviewed and approved before merge or deploy
