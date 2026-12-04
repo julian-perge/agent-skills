@@ -159,7 +159,7 @@ Explicit user phrases (“follow TDD”, “use code-review-and-quality”) stil
 | Implementing | `incremental-implementation`, `frontend-ui-engineering` |
 | Testing | `test-driven-development`, `browser-testing-with-devtools` |
 | Debugging | `debugging-and-error-recovery` |
-| Reviewing | `code-review-and-quality`, `code-simplification` |
+| Reviewing | `code-review-and-quality` |
 | Security / performance | `security-and-hardening`, `performance-optimization` |
 | Ship | `shipping-and-launch` |
 

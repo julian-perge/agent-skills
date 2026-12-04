@@ -116,7 +116,6 @@ The repo ships 8 slash commands under `.gemini/commands/`: 7 lifecycle commands 
 | `/build` | Implement every pending task of the plan incrementally (`/build one`: the next task only) |
 | `/test` | Run TDD workflow — red, green, refactor |
 | `/review` | Five-axis code review |
-| `/code-simplify` | Reduce complexity without changing behavior |
 | `/ship` | Pre-launch checklist via parallel persona fan-out |
 | `/webperf` | Audit browser-facing apps for Core Web Vitals and performance issues |
 

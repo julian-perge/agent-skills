@@ -19,7 +19,6 @@ body:
         - browser-testing-with-devtools
         - ci-cd-and-automation
         - code-review-and-quality
-        - code-simplification
         - context-engineering
         - debugging-and-error-recovery
         - deprecation-and-migration

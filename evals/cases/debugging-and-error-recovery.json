@@ -29,9 +29,7 @@
         "owner": "documentation-and-adrs"
       },
       {
-        "prompt": "Simplify this working function for readability",
-        "owner": "code-simplification"
-      },
+        "prompt": "Simplify this working function for readability"      },
       {
         "prompt": "Review this diff before I merge it; the code is pasted below.",
         "owner": "code-review-and-quality"

@@ -132,7 +132,6 @@ The `.claude/commands/` directory contains slash commands for Claude Code:
 | `/build one` | incremental-implementation + test-driven-development (next task only) |
 | `/test` | test-driven-development |
 | `/review` | code-review-and-quality |
-| `/code-simplify` | code-simplification |
 | `/ship` | shipping-and-launch |
 | `/webperf` | web-performance-auditor (specialist agent, web apps only) |
 
