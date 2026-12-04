@@ -13,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import TextIO
 
-from agent_skills.github import GitHub
+lazy from agent_skills.github import GitHub
 
 USAGE = 125
 NOT_EXECUTABLE = 126
@@ -105,7 +105,7 @@ def label(command: list[str], name: str | None) -> str:
     words = [
         word
         for word in command
-        if word != "env" and not re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", word)
+        if word != "env" and not re.prefixmatch(r"^[A-Za-z_][A-Za-z0-9_]*=", word)
     ]
     return slug(" ".join(Path(word).name for word in words[:2])) or "run"
 

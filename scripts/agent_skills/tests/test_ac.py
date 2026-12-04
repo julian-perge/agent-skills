@@ -4,7 +4,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 
 from agent_skills import cli
-from agent_skills.tracker import ac_boxes, tick_boxes
+from agent_skills.tracker import Box, ac_boxes, tick_boxes
 from fakes import FakeRunner, fixture_text, names_repo
 
 URCHIN = "julian-perge/urchin"
@@ -15,13 +15,19 @@ def body_of(fixture: str) -> str:
     return json.loads(fixture_text(fixture))["data"]["repository"]["issue"]["body"]
 
 
+def boxes_of(body: str) -> tuple[Box, ...]:
+    boxes = ac_boxes(body)
+    assert boxes is not None, "the body has no Acceptance criteria heading"
+    return boxes
+
+
 def answer(body: str) -> str:
     return json.dumps({"data": {"repository": {"issue": {"body": body}}}})
 
 
 class BoxesTest(unittest.TestCase):
     def test_urchin_215_has_six_open_boxes(self) -> None:
-        boxes = ac_boxes(body_of("ac-urchin-215.json"))
+        boxes = boxes_of(body_of("ac-urchin-215.json"))
         self.assertEqual(len(boxes), 6)
         self.assertFalse(any(box.ticked for box in boxes))
         self.assertTrue(boxes[0].text.startswith("The game starts on the title."))
@@ -29,17 +35,17 @@ class BoxesTest(unittest.TestCase):
     def test_the_section_ends_at_the_next_heading_or_bold_line(self) -> None:
         body = "## Acceptance criteria\n- [ ] a\n- [x] b\n## Verification\n- [ ] not a criterion\n"
         self.assertEqual(
-            [(box.ticked, box.text) for box in ac_boxes(body)], [(False, "a"), (True, "b")]
+            [(box.ticked, box.text) for box in boxes_of(body)], [(False, "a"), (True, "b")]
         )
         body = "**Acceptance criteria:**\n* [ ] a\n**QA:**\n- [ ] not a criterion\n"
-        self.assertEqual([box.text for box in ac_boxes(body)], ["a"])
+        self.assertEqual([box.text for box in boxes_of(body)], ["a"])
 
     def test_no_section_gives_none(self) -> None:
         self.assertIsNone(ac_boxes("## What to build\n- [ ] a\n"))
 
     def test_ticking_changes_only_the_named_lines(self) -> None:
         body = body_of("ac-urchin-215.json")
-        ticked = tick_boxes(body, ac_boxes(body), [2, 5])
+        ticked = tick_boxes(body, boxes_of(body), [2, 5])
         changed = [
             (old, new)
             for old, new in zip(body.splitlines(), ticked.splitlines(), strict=False)
@@ -53,7 +59,7 @@ class BoxesTest(unittest.TestCase):
     def test_crlf_line_ends_are_kept(self) -> None:
         body = "## Acceptance criteria\r\n- [ ] a\r\n- [ ] b\r\n"
         self.assertEqual(
-            tick_boxes(body, ac_boxes(body), [2]),
+            tick_boxes(body, boxes_of(body), [2]),
             "## Acceptance criteria\r\n- [ ] a\r\n- [x] b\r\n",
         )
 
@@ -100,7 +106,7 @@ class AcVerbTest(unittest.TestCase):
         self.assertEqual(len(edits), 1)
         self.assertTrue(names_repo(edits[0], URCHIN))
         self.assertEqual(
-            edits[0][edits[0].index("--body") + 1], tick_boxes(body, ac_boxes(body), [1, 3])
+            edits[0][edits[0].index("--body") + 1], tick_boxes(body, boxes_of(body), [1, 3])
         )
         self.assertIn("1. [x] ", out)
         self.assertIn("2. [ ] ", out)

@@ -1,3 +1,4 @@
+import dataclasses
 import io
 import json
 import os
@@ -56,7 +57,18 @@ def refusals(
 
 
 def changed(**fields: object) -> land.LandPull:
-    return land.LandPull(**{**OPEN.__dict__, **fields})
+    return dataclasses.replace(OPEN, **fields)
+
+
+def check_item(path: Path, code: int) -> str:
+    """A list item for `## Checks` that writes its working directory to a marker file.
+
+    It exits with `code`.
+    """
+    return (
+        f'- `{sys.executable} -c "import os, pathlib, sys; '
+        f'pathlib.Path({str(path)!r}).write_text(os.getcwd()); sys.exit({code})"`\n'
+    )
 
 
 class RefusalsTest(unittest.TestCase):
@@ -299,15 +311,7 @@ class LandCase(unittest.TestCase):
         return {}
 
     def check(self, marker: str, code: int = 0) -> str:
-        """A list item for `## Checks` that writes its working directory to a marker file.
-
-        It exits with `code`.
-        """
-        path = self.folder / marker
-        return (
-            f'- `{sys.executable} -c "import os, pathlib, sys; '
-            f'pathlib.Path({str(path)!r}).write_text(os.getcwd()); sys.exit({code})"`\n'
-        )
+        return check_item(self.folder / marker, code)
 
     def pull(self, **changes: object) -> str:
         data = json.loads(fixture_text("land-urchin-326.json"))
@@ -367,7 +371,7 @@ class LandCase(unittest.TestCase):
             code = cli.main(["--repo", URCHIN, "land", "326"], runner)
         return code, out.getvalue(), err.getvalue(), runner
 
-    def merging(self, *pulls: str, on_merge: Callable[[], None] | None = None) -> RealGit:
+    def merging(self, *pulls: str, on_merge: Callable[[], object] | None = None) -> RealGit:
         """A runner whose gh merges on the origin and runs `on_merge` after that.
 
         Then it reports the pull request as merged.
@@ -1124,7 +1128,9 @@ class LocalLandCase(unittest.TestCase):
     """
 
     name = "repo"
-    check = LandCase.check
+
+    def check(self, marker: str, code: int = 0) -> str:
+        return check_item(self.folder / marker, code)
 
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()

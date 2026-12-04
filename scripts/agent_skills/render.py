@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from string.templatelib import Interpolation, Template
 
 from agent_skills.land import Evidence
 from agent_skills.tracker import (
@@ -25,8 +26,16 @@ ROWS_SHOWN = 10
 NEXT_ROWS_SHOWN = 5
 
 
-def cell(text: str) -> str:
-    return text.replace("|", "\\|")
+CONVERSIONS = frozendict({"a": ascii, "r": repr, "s": str})
+
+
+def cell(part: Interpolation) -> str:
+    convert = CONVERSIONS.get(part.conversion or "s", str)
+    return format(convert(part.value), part.format_spec).replace("|", "\\|")
+
+
+def table_row(template: Template) -> str:
+    return "".join(part if isinstance(part, str) else cell(part) for part in template)
 
 
 def assignees(logins: Sequence[str]) -> str:
@@ -45,7 +54,7 @@ def frontier_report(number: int, title: str, subs: Sequence[SubIssue], result: F
     if open_subs:
         lines += ["| # | Assignee | Open blockers | Title |", "| --- | --- | --- | --- |"]
         lines += [
-            f"| #{s.number} | {assignees(s.assignees)} | {s.open_blockers} | {cell(s.title)} |"
+            table_row(t"| #{s.number} | {assignees(s.assignees)} | {s.open_blockers} | {s.title} |")
             for s in open_subs
         ]
         lines.append("")
@@ -111,9 +120,9 @@ def issue_report(
             "| --- | --- | --- | --- | --- |",
         ]
         lines += [
-            (
-                f"| #{s.number} | {s.state} | {assignees(s.assignees)} | {s.open_blockers} | "
-                f"{cell(s.title)} |"
+            table_row(
+                t"| #{s.number} | {s.state} | {assignees(s.assignees)} | {s.open_blockers} | "
+                t"{s.title} |"
             )
             for s in shown
         ]
@@ -196,7 +205,7 @@ def pr_report(
     ]
     if pr.files:
         lines += ["| File | + | - |", "| --- | --- | --- |"]
-        lines += [f"| {cell(f.path)} | {f.additions} | {f.deletions} |" for f in pr.files]
+        lines += [table_row(t"| {f.path} | {f.additions} | {f.deletions} |") for f in pr.files]
         if len(pr.files) < pr.file_total:
             lines.append(f"[{pr.file_total - len(pr.files)} more files not read]")
         lines.append("")
@@ -323,7 +332,7 @@ def group_table(
 ) -> list[str]:
     lines = [f"## {name}", "", "| # | Title | Command |", "| --- | --- | --- |"]
     lines += [
-        f"| {number} | {cell(title)} | `{command}` |"
+        table_row(t"| {number} | {title} | `{command}` |")
         for number, title, command in rows[:NEXT_ROWS_SHOWN]
     ]
     left_out = len(rows) - min(len(rows), NEXT_ROWS_SHOWN)

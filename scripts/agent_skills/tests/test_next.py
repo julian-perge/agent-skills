@@ -2,6 +2,7 @@ import io
 import json
 import tempfile
 import unittest
+from collections.abc import Sequence
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
@@ -38,8 +39,8 @@ class NextVerbTest(unittest.TestCase):
         (root / "CODING_STANDARDS.md").write_text("# Standards\n")
 
     def run_next(
-        self, pages: list[str], bodies: list[str] = ("next-blender-sub-bodies-35.json",)
-    ) -> tuple[int, str, str, FakeRunner]:  # type: ignore[assignment]
+        self, pages: list[str], bodies: Sequence[str] = ("next-blender-sub-bodies-35.json",)
+    ) -> tuple[int, str, str, FakeRunner]:
         runner = FakeRunner().on(
             "git", "rev-parse", "--show-toplevel", stdout=self.checkout.name + "\n"
         )

@@ -113,7 +113,7 @@ class IssueVerbTest(unittest.TestCase):
         _, out, _ = self.run_issue(
             "issue-urchin-107.json", ["--repo", "julian-perge/urchin", "issue", "107"], URCHIN_SPECS
         )
-        rows = [line for line in out.splitlines() if re.match(r"\| #\d", line)]
+        rows = [line for line in out.splitlines() if re.prefixmatch(r"\| #\d", line)]
         self.assertEqual(len(rows), 10)
         self.assertTrue(all("| OPEN |" in row for row in rows))
         self.assertIn("[cut: 4 more rows, run with --full]", out)
@@ -125,7 +125,9 @@ class IssueVerbTest(unittest.TestCase):
             URCHIN_SPECS,
         )
         self.assertNotIn("[cut:", out)
-        self.assertEqual(len([line for line in out.splitlines() if re.match(r"\| #\d", line)]), 14)
+        self.assertEqual(
+            len([line for line in out.splitlines() if re.prefixmatch(r"\| #\d", line)]), 14
+        )
         self.assertIn("## Not yet specified", out)
 
     def test_newest_three_comments_show_with_the_total(self) -> None:

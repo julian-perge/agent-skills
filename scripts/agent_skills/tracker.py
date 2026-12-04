@@ -1,5 +1,5 @@
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 SPEC_LINE = re.compile(r"^[\s*_>-]*spec\b[^\n]*?(spec/[\w./-]+?\.md)", re.IGNORECASE | re.MULTILINE)
@@ -76,7 +76,7 @@ class Comment:
 
 def is_decision(body: str) -> bool:
     """Whether a comment records decisions, which `agent-skills decide` marks by its first line."""
-    return DECISION_LINE.match(body.split("\n", 1)[0]) is not None
+    return DECISION_LINE.prefixmatch(body.split("\n", 1)[0]) is not None
 
 
 @dataclass(frozen=True)
@@ -92,14 +92,14 @@ def ac_boxes(body: str) -> tuple[Box, ...] | None:
     None when the body has no such heading.
     """
     lines = body.splitlines(keepends=True)
-    start = next((i for i, line in enumerate(lines) if AC_HEADING.match(line)), None)
+    start = next((i for i, line in enumerate(lines) if AC_HEADING.prefixmatch(line)), None)
     if start is None:
         return None
     boxes = []
     for i in range(start + 1, len(lines)):
-        if AC_SECTION_END.match(lines[i]):
+        if AC_SECTION_END.prefixmatch(lines[i]):
             break
-        match = AC_BOX.match(lines[i])
+        match = AC_BOX.prefixmatch(lines[i])
         if match:
             boxes.append(Box(i, match.group(1) != " ", lines[i][match.end() :].rstrip("\r\n")))
     return tuple(boxes)
@@ -109,7 +109,9 @@ def tick_boxes(body: str, boxes: Sequence[Box], indexes: Sequence[int]) -> str:
     lines = body.splitlines(keepends=True)
     for index in indexes:
         line = lines[boxes[index - 1].line]
-        mark = AC_BOX.match(line).start(1)
+        found = AC_BOX.prefixmatch(line)
+        assert found is not None, f"line {boxes[index - 1].line} is not a checkbox"
+        mark = found.start(1)
         lines[boxes[index - 1].line] = (
             line[:mark] + ("x" if line[mark] == " " else line[mark]) + line[mark + 1 :]
         )
@@ -155,7 +157,7 @@ def first_spec_path(text: str) -> str | None:
 
 
 def spec_number(path: str) -> int | None:
-    match = SPEC_NUMBER.match(path)
+    match = SPEC_NUMBER.prefixmatch(path)
     return int(match[1]) if match else None
 
 
@@ -217,7 +219,7 @@ def pr_task(closing: Sequence[int], body: str, head: str) -> TaskMatch:
     closes = CLOSES.search(body)
     if closes:
         return TaskMatch(int(closes[1]), "body")
-    branch = BRANCH_NUMBER.match(head)
+    branch = BRANCH_NUMBER.prefixmatch(head)
     if branch:
         return TaskMatch(int(branch[1]), "branch name", guess=True)
     return TaskMatch(None, "none")
@@ -394,7 +396,7 @@ def group(
     pulls: Sequence[OpenPull],
     issues: Sequence[TrackerIssue],
     spec_files: frozenset[str],
-    sub_issue_bodies: dict[int, Sequence[str]],
+    sub_issue_bodies: Mapping[int, Sequence[str]],
 ) -> Groups:
     ordered = sorted(issues, key=lambda i: i.number)
     review = review_rows(pulls, issues, spec_files)

@@ -68,7 +68,9 @@ def workflow_section(text: str, title: str) -> str | None:
 
 
 def listed(section: str | None) -> tuple[str, ...]:
-    return tuple(match[1] for line in (section or "").splitlines() if (match := ITEM.match(line)))
+    return tuple(
+        match[1] for line in (section or "").splitlines() if (match := ITEM.prefixmatch(line))
+    )
 
 
 def checks(workflow: str) -> tuple[str, ...]:
@@ -110,9 +112,9 @@ def workflow_problems(workflow: str) -> list[str]:
         ("Evidence paths", "glob", glob_problem),
     ):
         for line in (workflow_section(workflow, title) or "").splitlines():
-            if not LIST_LINE.match(line):
+            if not LIST_LINE.prefixmatch(line):
                 continue
-            item = ITEM.match(line)
+            item = ITEM.prefixmatch(line)
             reason = (
                 problem(item[1])
                 if item
@@ -125,7 +127,8 @@ def workflow_problems(workflow: str) -> list[str]:
 
 def verify_command(section: str) -> str | None:
     return next(
-        (match[1] for line in section.splitlines() if (match := VERIFY_LINE.match(line))), None
+        (match[1] for line in section.splitlines() if (match := VERIFY_LINE.prefixmatch(line))),
+        None,
     )
 
 
@@ -163,7 +166,7 @@ def outside_fences(lines: Sequence[str]) -> list[bool]:
     """
     marks, fence = [], None
     for line in lines:
-        mark = FENCE.match(line)
+        mark = FENCE.prefixmatch(line)
         marks.append(fence is None and mark is None)
         if mark and fence is None:
             fence = mark[1]
@@ -181,7 +184,7 @@ def verification_span(lines: Sequence[str]) -> tuple[int, int] | None:
     """
     start, level = None, 0
     for index, (line, outside) in enumerate(zip(lines, outside_fences(lines), strict=False)):
-        heading = HEADING.match(line) if outside else None
+        heading = HEADING.prefixmatch(line) if outside else None
         if heading is None:
             continue
         if start is None and heading[2].lower().startswith("verification"):
@@ -255,12 +258,15 @@ def review_decision(number: int, comments: Sequence[str]) -> str | None:
         rf"[#*\s]*decisions from the review of PR #{number}[*\s]*$", re.IGNORECASE
     )
     return next(
-        (body for body in reversed(comments) if first_line.match(body.split("\n", 1)[0])), None
+        (body for body in reversed(comments) if first_line.prefixmatch(body.split("\n", 1)[0])),
+        None,
     )
 
 
 def review_line(body: str, pattern: re.Pattern[str]) -> str | None:
-    return next((match[1] for line in body.splitlines() if (match := pattern.match(line))), None)
+    return next(
+        (match[1] for line in body.splitlines() if (match := pattern.prefixmatch(line))), None
+    )
 
 
 def review_gap(number: int, comments: Sequence[str]) -> str | None:

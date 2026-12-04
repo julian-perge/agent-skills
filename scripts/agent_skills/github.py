@@ -5,7 +5,7 @@ import subprocess
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 from agent_skills import CliError
 from agent_skills.land import LandPull
@@ -20,6 +20,218 @@ from agent_skills.tracker import (
     SubIssue,
     TrackerIssue,
 )
+
+
+class Nodes[T](TypedDict, closed=True):
+    nodes: list[T]
+
+
+class CountedNodes[T](TypedDict, closed=True):
+    totalCount: int
+    nodes: list[T]
+
+
+class Count(TypedDict, closed=True):
+    totalCount: int
+
+
+class Login(TypedDict, closed=True):
+    login: str
+
+
+class Name(TypedDict, closed=True):
+    name: str
+
+
+class Number(TypedDict, closed=True):
+    number: int
+
+
+class NumberState(TypedDict, closed=True):
+    number: int
+    state: str
+
+
+class Blockers(TypedDict, closed=True):
+    blockedBy: int
+
+
+class SubIssueNode(TypedDict, closed=True):
+    number: int
+    title: str
+    state: str
+    labels: Nodes[Name]
+    assignees: Nodes[Login]
+    issueDependenciesSummary: Blockers
+
+
+class CommentNode(TypedDict, closed=True):
+    author: Login | None
+    createdAt: str
+    body: str | None
+
+
+class IssueParent(TypedDict, closed=True):
+    number: int
+    title: str
+    body: str | None
+    comments: Nodes[CommentNode]
+
+
+class SubIssueSummary(TypedDict, closed=True):
+    total: int
+    completed: int
+
+
+class IssueNode(TypedDict, closed=True):
+    number: int
+    title: str
+    state: str
+    url: str
+    body: str | None
+    labels: Nodes[Name]
+    assignees: Nodes[Login]
+    parent: IssueParent | None
+    subIssuesSummary: SubIssueSummary
+    subIssues: Nodes[SubIssueNode]
+    blockedBy: Nodes[NumberState]
+    closedByPullRequestsReferences: Nodes[NumberState]
+    comments: CountedNodes[CommentNode]
+
+
+class TaskParent(TypedDict, closed=True):
+    number: int
+    title: str
+    body: str | None
+
+
+class TaskNode(TypedDict, closed=True):
+    number: int
+    title: str
+    body: str | None
+    parent: TaskParent | None
+
+
+class FileNode(TypedDict, closed=True):
+    path: str
+    additions: int
+    deletions: int
+
+
+class Headline(TypedDict, closed=True):
+    messageHeadline: str
+
+
+class HeadlineCommit(TypedDict, closed=True):
+    commit: Headline
+
+
+class Rollup(TypedDict, closed=True):
+    state: str
+
+
+class RollupHolder(TypedDict, closed=True):
+    statusCheckRollup: Rollup | None
+
+
+class RollupCommit(TypedDict, closed=True):
+    commit: RollupHolder
+
+
+class ReviewNode(TypedDict, closed=True):
+    author: Login | None
+    state: str
+    submittedAt: str | None
+
+
+class PullNode(TypedDict, closed=True):
+    number: int
+    title: str
+    state: str
+    isDraft: bool
+    url: str
+    body: str | None
+    baseRefName: str
+    headRefName: str
+    closingIssuesReferences: Nodes[TaskNode]
+    files: CountedNodes[FileNode]
+    commits: CountedNodes[HeadlineCommit]
+    lastCommit: Nodes[RollupCommit]
+    reviews: Nodes[ReviewNode]
+
+
+class PathNode(TypedDict, closed=True):
+    path: str
+
+
+class DatedBody(TypedDict, closed=True):
+    body: str | None
+    createdAt: str
+
+
+class DatedBodies(TypedDict, closed=True):
+    comments: Nodes[DatedBody]
+
+
+class LandIssue(TypedDict, closed=True):
+    comments: Nodes[DatedBody]
+    parent: DatedBodies | None
+
+
+class LandNode(TypedDict, closed=True):
+    number: int
+    title: str
+    state: str
+    isDraft: bool
+    url: str
+    body: str | None
+    baseRefName: str
+    headRefName: str
+    headRefOid: str
+    mergeable: str
+    files: CountedNodes[PathNode]
+    comments: Nodes[DatedBody]
+    closingIssuesReferences: Nodes[LandIssue]
+
+
+class ClaimNode(TypedDict, closed=True):
+    number: int
+    title: str
+    state: str
+    labels: Nodes[Name]
+    assignees: Nodes[Login]
+    blockedBy: Nodes[NumberState]
+
+
+class TrackerParent(TypedDict, closed=True):
+    number: int
+    body: str | None
+
+
+class Total(TypedDict, closed=True):
+    total: int
+
+
+class TrackerNode(TypedDict, closed=True):
+    number: int
+    title: str
+    body: str | None
+    assignees: Count
+    labels: Nodes[Name]
+    parent: TrackerParent | None
+    subIssuesSummary: Total
+    issueDependenciesSummary: Blockers
+    closedByPullRequestsReferences: Nodes[Number]
+
+
+class OpenPullNode(TypedDict, closed=True):
+    number: int
+    title: str
+    headRefName: str
+    body: str | None
+    isDraft: bool
+    createdAt: str
+
 
 REMOTE = re.compile(r"[/:](?P<owner>[\w.-]+)/(?P<name>[\w.-]+?)(?:\.git)?/?$")
 
@@ -183,7 +395,7 @@ def run_process(argv: list[str]) -> Result:
     return Result(done.returncode, done.stdout, done.stderr)
 
 
-def parse_sub_issue(node: dict[str, Any]) -> SubIssue:
+def parse_sub_issue(node: SubIssueNode) -> SubIssue:
     return SubIssue(
         number=node["number"],
         title=node["title"],
@@ -198,8 +410,8 @@ def text(value: str | None) -> str:
     return (value or "").replace("\r\n", "\n")
 
 
-def parse_issue(node: dict[str, Any]) -> Issue:
-    parent = node["parent"] or {}
+def parse_issue(node: IssueNode) -> Issue:
+    parent = node["parent"]
     return Issue(
         number=node["number"],
         title=node["title"],
@@ -208,9 +420,9 @@ def parse_issue(node: dict[str, Any]) -> Issue:
         body=text(node["body"]),
         labels=tuple(label["name"] for label in node["labels"]["nodes"]),
         assignees=tuple(a["login"] for a in node["assignees"]["nodes"]),
-        parent_number=parent.get("number"),
-        parent_title=parent.get("title", ""),
-        parent_body=text(parent.get("body")),
+        parent_number=parent["number"] if parent else None,
+        parent_title=parent["title"] if parent else "",
+        parent_body=text(parent["body"] if parent else None),
         sub_issues=tuple(parse_sub_issue(sub) for sub in node["subIssues"]["nodes"]),
         sub_issue_total=node["subIssuesSummary"]["total"],
         sub_issue_completed=node["subIssuesSummary"]["completed"],
@@ -221,13 +433,13 @@ def parse_issue(node: dict[str, Any]) -> Issue:
         ),
         comments=tuple(parse_comment(c) for c in node["comments"]["nodes"]),
         comment_total=node["comments"]["totalCount"],
-        parent_comments=tuple(
-            parse_comment(c) for c in (parent.get("comments") or {}).get("nodes", [])
-        ),
+        parent_comments=tuple(parse_comment(c) for c in parent["comments"]["nodes"])
+        if parent
+        else (),
     )
 
 
-def parse_comment(node: dict[str, Any]) -> Comment:
+def parse_comment(node: CommentNode) -> Comment:
     return Comment(
         (node["author"] or {}).get("login", "ghost"),
         node["createdAt"][:10],
@@ -236,19 +448,19 @@ def parse_comment(node: dict[str, Any]) -> Comment:
     )
 
 
-def parse_closing_issue(node: dict[str, Any]) -> Issue:
-    parent = node["parent"] or {}
+def parse_closing_issue(node: TaskNode) -> Issue:
+    parent = node["parent"]
     return Issue(
         number=node["number"],
         title=node["title"],
         body=text(node["body"]),
-        parent_number=parent.get("number"),
-        parent_title=parent.get("title", ""),
-        parent_body=text(parent.get("body")),
+        parent_number=parent["number"] if parent else None,
+        parent_title=parent["title"] if parent else "",
+        parent_body=text(parent["body"] if parent else None),
     )
 
 
-def parse_pull_request(node: dict[str, Any]) -> PullRequest:
+def parse_pull_request(node: PullNode) -> PullRequest:
     last = node["lastCommit"]["nodes"]
     rollup = last[0]["commit"]["statusCheckRollup"] if last else None
     return PullRequest(
@@ -279,16 +491,18 @@ def parse_pull_request(node: dict[str, Any]) -> PullRequest:
     )
 
 
-def parse_land_pull(node: dict[str, Any], paths: tuple[str, ...]) -> LandPull:
+def parse_land_pull(node: LandNode, paths: tuple[str, ...]) -> LandPull:
     """The body stays exactly as GitHub stores it, because `evidence --add` writes it back.
 
     The comments of all threads are oldest first.
     """
     threads = [node["comments"]]
     for issue in node["closingIssuesReferences"]["nodes"]:
-        threads += [issue["comments"], (issue["parent"] or {}).get("comments") or {"nodes": []}]
+        threads.append(issue["comments"])
+        if issue["parent"]:
+            threads.append(issue["parent"]["comments"])
     comments = sorted(
-        (comment for thread in threads for comment in thread["nodes"]),
+        (*thread["nodes"] for thread in threads),
         key=lambda comment: comment["createdAt"],
     )
     return LandPull(
@@ -325,7 +539,7 @@ def parse_worktrees(porcelain: str) -> list[tuple[str, str | None]]:
     return trees
 
 
-def parse_claim_issue(node: dict[str, Any]) -> Issue:
+def parse_claim_issue(node: ClaimNode) -> Issue:
     return Issue(
         number=node["number"],
         title=node["title"],
@@ -336,16 +550,16 @@ def parse_claim_issue(node: dict[str, Any]) -> Issue:
     )
 
 
-def parse_tracker_issue(node: dict[str, Any]) -> TrackerIssue:
-    parent = node["parent"] or {}
+def parse_tracker_issue(node: TrackerNode) -> TrackerIssue:
+    parent = node["parent"]
     return TrackerIssue(
         number=node["number"],
         title=node["title"],
         body=text(node["body"]),
         labels=tuple(label["name"] for label in node["labels"]["nodes"]),
         assigned=node["assignees"]["totalCount"] > 0,
-        parent_number=parent.get("number"),
-        parent_body=text(parent.get("body")),
+        parent_number=parent["number"] if parent else None,
+        parent_body=text(parent["body"] if parent else None),
         sub_issue_total=node["subIssuesSummary"]["total"],
         open_blockers=node["issueDependenciesSummary"]["blockedBy"],
         open_pull_requests=tuple(
@@ -354,7 +568,7 @@ def parse_tracker_issue(node: dict[str, Any]) -> TrackerIssue:
     )
 
 
-def parse_open_pull(node: dict[str, Any]) -> OpenPull:
+def parse_open_pull(node: OpenPullNode) -> OpenPull:
     return OpenPull(
         node["number"],
         node["title"],

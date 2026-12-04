@@ -30,7 +30,7 @@ class FakeRunner:
 
     def on(
         self, *tokens: str, stdout: str = "", stderr: str = "", returncode: int = 0
-    ) -> "FakeRunner":
+    ) -> FakeRunner:
         self.rules.append((tokens, Result(returncode, stdout, stderr)))
         return self
 
