@@ -39,6 +39,40 @@ URCHIN_HEADINGS = {
 }
 
 
+BUILD_VERBS = {"frontier", "claim", "decide", "next-cmd", "evidence", "run"}
+BUILD_UNATTENDED = {
+    "Choices",
+    "What waits for the user",
+    "Build subagent",
+    "Programs with a window",
+}
+SEEDS = Path(__file__).resolve().parents[3] / "references" / "workflow"
+
+
+def helper_verbs(section: str) -> list[str]:
+    return [
+        line.split("`agent-skills ", 1)[1].split()[0].rstrip("`")
+        for line in section.splitlines()
+        if line.startswith("| `agent-skills ")
+    ]
+
+
+def item_labels(section: str) -> list[str]:
+    return [
+        line.removeprefix("- **").split("**", 1)[0].rstrip(":")
+        for line in section.splitlines()
+        if line.startswith("- **")
+    ]
+
+
+def stage_section(text: str, stage: str, title: str) -> str:
+    return next(
+        section
+        for section in brief.stage_sections(text, stage)
+        if section.startswith(f"## {title}\n")
+    )
+
+
 def heading(section: str) -> str | None:
     first = section.splitlines()[0]
     return first.removeprefix("## ") if first.startswith("## ") else None
@@ -61,7 +95,17 @@ class StageSectionsTest(unittest.TestCase):
             with self.subTest(fixture=name, stage=stage):
                 got = brief.stage_sections(text, stage)
                 self.assertEqual([heading(section) for section in got], headings)
-                self.assertEqual(got[1:], [whole[title] for title in headings[1:]])
+                for section, title in zip(got[1:], headings[1:], strict=True):
+                    if stage in ("build", "bug") and title == "Helpers":
+                        dropped = set(helper_verbs(whole[title])) - BUILD_VERBS
+                        wanted = "".join(
+                            line
+                            for line in whole[title].splitlines(keepends=True)
+                            if not set(helper_verbs(line)) & dropped
+                        )
+                        self.assertEqual(section, wanted)
+                    else:
+                        self.assertEqual(section, whole[title])
 
     def test_blender_stages(self) -> None:
         self.check_fixture("workflow-blender.md", BLENDER_HEADINGS)
@@ -100,9 +144,8 @@ class StageSectionsTest(unittest.TestCase):
                 )
 
     def test_the_unattended_run_section_of_each_seed_goes_to_every_stage(self) -> None:
-        seeds = Path(__file__).resolve().parents[3] / "references" / "workflow"
         for name in ("workflow-github.md", "workflow-files.md"):
-            text = (seeds / name).read_text(encoding="utf-8")
+            text = (SEEDS / name).read_text(encoding="utf-8")
             for stage in brief.STAGES:
                 with self.subTest(seed=name, stage=stage):
                     self.assertEqual(
@@ -112,6 +155,53 @@ class StageSectionsTest(unittest.TestCase):
                         ),
                         1,
                     )
+
+    def test_build_and_bug_get_only_the_helpers_a_build_uses(self) -> None:
+        text = (SEEDS / "workflow-github.md").read_text(encoding="utf-8")
+        every = helper_verbs(file_sections(text)["Helpers"])
+        self.assertLess(set(BUILD_VERBS), set(every))
+        for stage in brief.STAGES:
+            with self.subTest(stage=stage):
+                got = helper_verbs(stage_section(text, stage, "Helpers"))
+                wanted = [verb for verb in every if verb in BUILD_VERBS]
+                self.assertEqual(got, wanted if stage in ("build", "bug") else every)
+
+    def test_build_and_bug_get_only_the_unattended_items_a_build_uses(self) -> None:
+        text = (SEEDS / "workflow-github.md").read_text(encoding="utf-8")
+        whole = file_sections(text)["Unattended run"]
+        every = item_labels(whole)
+        for stage in brief.STAGES:
+            with self.subTest(stage=stage):
+                section = stage_section(text, stage, "Unattended run")
+                wanted = [label for label in every if label in BUILD_UNATTENDED]
+                self.assertEqual(
+                    item_labels(section), wanted if stage in ("build", "bug") else every
+                )
+                self.assertTrue(section.startswith(whole.split("\n- ", 1)[0]))
+
+    def test_a_dropped_item_takes_its_indented_lines_and_keeps_other_lines(self) -> None:
+        text = (
+            "## Unattended run\nIntro.\n\n- **Queue:** take work.\n  more queue.\n"
+            "- **Choices:** decide.\n  more choices.\n- A line with no label.\n\nEnd.\n"
+        )
+        self.assertEqual(
+            brief.stage_sections(text, "build"),
+            [
+                (
+                    "## Unattended run\nIntro.\n\n- **Choices:** decide.\n  more choices.\n"
+                    "- A line with no label.\n\nEnd.\n"
+                )
+            ],
+        )
+
+    def test_a_helper_row_of_an_unknown_verb_is_dropped_for_build_only(self) -> None:
+        claim = "| `agent-skills claim <n>` | c |\n"
+        text = f"## Helpers\n| Verb | Use |\n{claim}| `agent-skills zap` | z |\n"
+        self.assertEqual(
+            brief.stage_sections(text, "build"),
+            [f"## Helpers\n| Verb | Use |\n{claim}"],
+        )
+        self.assertEqual(brief.stage_sections(text, "plan"), [text])
 
     def test_the_checks_and_the_evidence_paths_go_to_build_bug_and_review(self) -> None:
         text = "## Checks\n- `just gut`\n## Evidence paths\n- `scenes/**`\n"

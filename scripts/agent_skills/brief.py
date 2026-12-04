@@ -1,3 +1,5 @@
+import re
+
 STAGES = ("idea", "design", "spec", "plan", "build", "bug", "review")
 COMMAND_NAMES = frozendict({"idea-refine": "idea", "interview-me": "design", "test": "bug"})
 RULES_NOTE = (
@@ -24,6 +26,20 @@ SECTION_STAGES = frozendict(
         "earlier": (),
     }
 )
+
+
+BUILD_HELPERS = frozenset({"frontier", "claim", "decide", "next-cmd", "evidence", "run"})
+BUILD_UNATTENDED = frozenset(
+    {"choices", "what waits for the user", "build subagent", "programs with a window"}
+)
+SECTION_ITEMS = frozendict(
+    {
+        "helpers": frozendict({"build": BUILD_HELPERS, "bug": BUILD_HELPERS}),
+        "unattended": frozendict({"build": BUILD_UNATTENDED, "bug": BUILD_UNATTENDED}),
+    }
+)
+HELPER_ROW = re.compile(r"\| `agent-skills (?P<key>[a-z-]+)")
+LABELED_ITEM = re.compile(r"- \*\*(?P<key>[^*]+?):?\*\*")
 
 
 def stage_name(name: str) -> str:
@@ -63,6 +79,25 @@ def stage_rules(intro: str) -> str:
     return "".join(lines[start:])
 
 
+def item_key(line: str) -> str | None:
+    found = HELPER_ROW.prefixmatch(line) or LABELED_ITEM.prefixmatch(line)
+    return found["key"].lower() if found else None
+
+
+def stage_items(section: str, kept: frozenset[str]) -> str:
+    lines: list[str] = []
+    dropping = False
+    for line in section.splitlines(keepends=True):
+        key = item_key(line)
+        if key is not None:
+            dropping = key not in kept
+        elif not (line[:1].isspace() and line.strip()):
+            dropping = False
+        if not dropping:
+            lines.append(line)
+    return "".join(lines)
+
+
 def stage_sections(text: str, stage: str) -> list[str]:
     stage = stage_name(stage)
     kept = []
@@ -73,5 +108,6 @@ def stage_sections(text: str, stage: str) -> list[str]:
             if rules:
                 kept.append(rules)
         elif stage in SECTION_STAGES.get(key, STAGES):
-            kept.append(section)
+            items = SECTION_ITEMS.get(key, {}).get(stage)
+            kept.append(section if items is None else stage_items(section, items))
     return kept
