@@ -161,7 +161,6 @@ Explicit user phrases (“follow TDD”, “use code-review-and-quality”) stil
 | Debugging | `debugging-and-error-recovery` |
 | Reviewing | `code-review-and-quality` |
 | Security / performance | `security-and-hardening`, `performance-optimization` |
-| Ship | `shipping-and-launch` |
 
 Full tree: `skills/using-agent-skills/SKILL.md` in the repo.
 
