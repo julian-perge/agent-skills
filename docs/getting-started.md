@@ -151,7 +151,7 @@ The `references/` directory contains supplementary checklists:
 | `security-checklist.md` | security-and-hardening |
 | `accessibility-checklist.md` | frontend-ui-engineering |
 | `definition-of-done.md` | all skills / every change |
-| `orchestration-patterns.md` | doubt-driven-development |
+| `orchestration-patterns.md` | slash commands and personas |
 
 Load a reference when you need detailed patterns beyond what the skill covers.
 

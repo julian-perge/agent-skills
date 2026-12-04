@@ -21,7 +21,6 @@ body:
         - context-engineering
         - deprecation-and-migration
         - documentation-and-adrs
-        - doubt-driven-development
         - frontend-ui-engineering
         - git-workflow-and-versioning
         - idea-refine

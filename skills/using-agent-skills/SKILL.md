@@ -21,8 +21,7 @@ Task arrives
     ├── New project/feature/change? ──→ spec-driven-development
     ├── Have a spec, need tasks? ──────→ planning-and-task-breakdown
     ├── Implementing code? ────────────→ incremental-implementation
-    │   ├── UI work? ─────────────────→ frontend-ui-engineering
-    │   └── Stakes high / unfamiliar code? ──→ doubt-driven-development
+    │   └── UI work? ─────────────────→ frontend-ui-engineering
     ├── Writing/running tests? ────────→ test-driven-development
     ├── Something broke? ──────────────→ test-driven-development (failing test first)
     ├── Reviewing code? ───────────────→ code-review-and-quality
@@ -139,12 +138,11 @@ For a complete feature, the typical skill sequence is:
 3.  spec-driven-development     → Define what we're building
 4.  planning-and-task-breakdown → Break into verifiable chunks
 5.  incremental-implementation  → Build slice by slice
-6.  doubt-driven-development    → Cross-examine non-trivial decisions in-flight
-7.  test-driven-development     → Prove each slice works
-8.  code-review-and-quality     → Review before merge
-9.  /simplify                   → Reduce unnecessary complexity while preserving behavior
-10. documentation-and-adrs      → Document decisions
-11. shipping-and-launch         → Deploy safely
+6.  test-driven-development     → Prove each slice works
+7.  code-review-and-quality     → Review before merge
+8.  /simplify                   → Reduce unnecessary complexity while preserving behavior
+9.  documentation-and-adrs      → Document decisions
+10. shipping-and-launch         → Deploy safely
 ```
 
 Not every task needs every skill. A bug fix might only need: `test-driven-development` → `code-review-and-quality`.
@@ -158,7 +156,6 @@ Not every task needs every skill. A bug fix might only need: `test-driven-develo
 | Define | spec-driven-development | Requirements and acceptance criteria before code |
 | Plan | planning-and-task-breakdown | Decompose into small, verifiable tasks |
 | Build | incremental-implementation | Thin vertical slices, test each before expanding |
-| Build | doubt-driven-development | Adversarial fresh-context review of every non-trivial decision |
 | Build | frontend-ui-engineering | Production-quality UI with accessibility |
 | Verify | test-driven-development | Failing test first, then make it pass |
 | Review | code-review-and-quality | Five-axis review with quality gates |
