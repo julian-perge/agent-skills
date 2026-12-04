@@ -27,7 +27,6 @@ The agent should automatically map user intent to skills:
 - Planning / breakdown → `planning-and-task-breakdown`
 - Bug / failure / unexpected behavior → `debugging-and-error-recovery`
 - Code review → `code-review-and-quality`
-- Refactoring / simplification → the built-in `/simplify` of Claude Code
 - UI work → `frontend-ui-engineering`
 
 ### Lifecycle Mapping (Implicit Commands)
