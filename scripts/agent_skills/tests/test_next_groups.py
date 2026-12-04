@@ -1,6 +1,15 @@
 import unittest
 
-from agent_skills.tracker import Groups, IssueRow, OpenPull, TaskMatch, TrackerIssue, group, next_step, plan_candidates
+from agent_skills.tracker import (
+    Groups,
+    IssueRow,
+    OpenPull,
+    TaskMatch,
+    TrackerIssue,
+    group,
+    next_step,
+    plan_candidates,
+)
 
 SPECS = frozenset({"spec/35-draynor-region-import.md", "spec/107-hub.md", "spec/107-store.md"})
 
@@ -11,23 +20,43 @@ def ready(number: int, **fields: object) -> TrackerIssue:
 
 class ReviewGroupTest(unittest.TestCase):
     def test_every_open_pr_that_is_not_a_draft_is_a_review_row(self) -> None:
-        pulls = [OpenPull(60, "Region scenery", "feat/49-region-scenery", "Closes #49", created_at="2026-11-12T00:00:00Z"), OpenPull(61, "Draft", draft=True)]
+        pulls = [
+            OpenPull(
+                60,
+                "Region scenery",
+                "feat/49-region-scenery",
+                "Closes #49",
+                created_at="2026-11-12T00:00:00Z",
+            ),
+            OpenPull(61, "Draft", draft=True),
+        ]
         rows = group(pulls, [], SPECS, {}).review
         self.assertEqual([row.pr for row in rows], [60])
         self.assertEqual(rows[0].task, TaskMatch(49, "body"))
 
     def test_task_from_the_branch_name_is_a_guess(self) -> None:
-        rows = group([OpenPull(27, "Fixes", "docs/22-runbook-acceptance-fixes")], [], SPECS, {}).review
+        rows = group(
+            [OpenPull(27, "Fixes", "docs/22-runbook-acceptance-fixes")], [], SPECS, {}
+        ).review
         self.assertEqual(rows[0].task, TaskMatch(22, "branch name", guess=True))
 
     def test_spec_of_the_task_uses_the_open_issue_body(self) -> None:
-        issues = [TrackerIssue(51, "Compare", body="Spec: spec/35-draynor-region-import.md", parent_number=35)]
-        rows = group([OpenPull(70, "Compare", "feat/51-compare", "Closes #51")], issues, SPECS, {}).review
+        issues = [
+            TrackerIssue(
+                51, "Compare", body="Spec: spec/35-draynor-region-import.md", parent_number=35
+            )
+        ]
+        rows = group(
+            [OpenPull(70, "Compare", "feat/51-compare", "Closes #51")], issues, SPECS, {}
+        ).review
         self.assertEqual(rows[0].spec.path, "spec/35-draynor-region-import.md")
         self.assertEqual(rows[0].spec.source, "issue body")
 
     def test_oldest_pr_comes_first(self) -> None:
-        pulls = [OpenPull(80, "New", created_at="2026-11-14T00:00:00Z"), OpenPull(70, "Old", created_at="2026-11-10T00:00:00Z")]
+        pulls = [
+            OpenPull(80, "New", created_at="2026-11-14T00:00:00Z"),
+            OpenPull(70, "Old", created_at="2026-11-10T00:00:00Z"),
+        ]
         self.assertEqual([row.pr for row in group(pulls, [], SPECS, {}).review], [70, 80])
 
 
@@ -45,18 +74,33 @@ class BuildGroupTest(unittest.TestCase):
         self.assertEqual(group([], issues, SPECS, {}).build, ())
 
     def test_frontier_rows_come_first_then_by_number(self) -> None:
-        issues = [ready(216, parent_number=107), ready(204, parent_number=107), ready(174, parent_number=158), ready(191, parent_number=158)]
+        issues = [
+            ready(216, parent_number=107),
+            ready(204, parent_number=107),
+            ready(174, parent_number=158),
+            ready(191, parent_number=158),
+        ]
         rows = group([], issues, SPECS, {}).build
-        self.assertEqual([(row.number, row.frontier) for row in rows], [(174, True), (204, True), (191, False), (216, False)])
+        self.assertEqual(
+            [(row.number, row.frontier) for row in rows],
+            [(174, True), (204, True), (191, False), (216, False)],
+        )
 
     def test_a_lower_sibling_without_ready_for_agent_does_not_take_the_mark(self) -> None:
-        issues = [TrackerIssue(5, "Live run", labels=("ready-for-human",), parent_number=1), ready(11, parent_number=1), ready(13, parent_number=1)]
+        issues = [
+            TrackerIssue(5, "Live run", labels=("ready-for-human",), parent_number=1),
+            ready(11, parent_number=1),
+            ready(13, parent_number=1),
+        ]
         rows = group([], issues, SPECS, {}).build
         self.assertEqual([(row.number, row.frontier) for row in rows], [(11, True), (13, False)])
 
     def test_a_frontier_with_an_open_pr_marks_no_other_row(self) -> None:
         issues = [ready(11, parent_number=1, open_pull_requests=(60,)), ready(13, parent_number=1)]
-        self.assertEqual([(row.number, row.frontier) for row in group([], issues, SPECS, {}).build], [(13, False)])
+        self.assertEqual(
+            [(row.number, row.frontier) for row in group([], issues, SPECS, {}).build],
+            [(13, False)],
+        )
 
     def test_a_task_with_no_parent_is_its_own_frontier(self) -> None:
         rows = group([], [ready(188), ready(186), ready(11, parent_number=1)], SPECS, {}).build
@@ -70,11 +114,17 @@ class PlanGroupTest(unittest.TestCase):
         self.assertEqual(rows, (IssueRow(107, "UI overhaul", spec="spec/107-store.md"),))
 
     def test_one_spec_per_issue_and_no_sub_issues(self) -> None:
-        rows = group([], [TrackerIssue(35, "Import a map chunk", labels=("needs-triage",))], SPECS, {}).plan
-        self.assertEqual(rows, (IssueRow(35, "Import a map chunk", spec="spec/35-draynor-region-import.md"),))
+        rows = group(
+            [], [TrackerIssue(35, "Import a map chunk", labels=("needs-triage",))], SPECS, {}
+        ).plan
+        self.assertEqual(
+            rows, (IssueRow(35, "Import a map chunk", spec="spec/35-draynor-region-import.md"),)
+        )
 
     def test_a_spec_file_of_a_closed_issue_gives_no_row(self) -> None:
-        self.assertEqual(group([], [TrackerIssue(36, "Placements", parent_number=35)], SPECS, {}).plan, ())
+        self.assertEqual(
+            group([], [TrackerIssue(36, "Placements", parent_number=35)], SPECS, {}).plan, ()
+        )
 
     def test_candidates_are_open_issues_with_spec_files_outside_review_and_build(self) -> None:
         issues = [TrackerIssue(35, "Import"), ready(107), TrackerIssue(9, "No spec")]
@@ -101,13 +151,23 @@ class SpecGroupTest(unittest.TestCase):
 
 class IdeaGroupTest(unittest.TestCase):
     def test_needs_triage_issues(self) -> None:
-        rows = group([], [TrackerIssue(13, "Rigs", labels=("needs-triage",)), TrackerIssue(67, "Shared materials", labels=("needs-triage",), parent_number=35)], SPECS, {}).idea
+        rows = group(
+            [],
+            [
+                TrackerIssue(13, "Rigs", labels=("needs-triage",)),
+                TrackerIssue(67, "Shared materials", labels=("needs-triage",), parent_number=35),
+            ],
+            SPECS,
+            {},
+        ).idea
         self.assertEqual([row.number for row in rows], [13, 67])
 
 
 class PriorityTest(unittest.TestCase):
     def test_build_wins_over_idea(self) -> None:
-        groups = group([], [TrackerIssue(30, "Fade", labels=("ready-for-agent", "needs-triage"))], SPECS, {})
+        groups = group(
+            [], [TrackerIssue(30, "Fade", labels=("ready-for-agent", "needs-triage"))], SPECS, {}
+        )
         self.assertEqual(([r.number for r in groups.build], groups.idea), ([30], ()))
 
     def test_build_wins_over_plan(self) -> None:
@@ -118,7 +178,9 @@ class PriorityTest(unittest.TestCase):
         groups = group([], [TrackerIssue(35, "Import", labels=("needs-triage",))], SPECS, {})
         self.assertEqual(([r.number for r in groups.plan], groups.idea), ([35], ()))
 
-    def test_spec_wins_over_idea_is_impossible_because_needs_triage_keeps_an_issue_out_of_spec(self) -> None:
+    def test_spec_wins_over_idea_is_impossible_because_needs_triage_keeps_an_issue_out_of_spec(
+        self,
+    ) -> None:
         groups = group([], [TrackerIssue(13, "Rigs", labels=("needs-triage",))], SPECS, {})
         self.assertEqual((groups.spec, [r.number for r in groups.idea]), ((), [13]))
 
@@ -129,11 +191,25 @@ class PriorityTest(unittest.TestCase):
 
 class NextStepTest(unittest.TestCase):
     def test_oldest_pr_first(self) -> None:
-        groups = group([OpenPull(80, "New", created_at="2"), OpenPull(70, "Old", created_at="1")], [ready(31)], SPECS, {})
+        groups = group(
+            [OpenPull(80, "New", created_at="2"), OpenPull(70, "Old", created_at="1")],
+            [ready(31)],
+            SPECS,
+            {},
+        )
         self.assertEqual(next_step(groups).pr, 70)  # type: ignore[union-attr]
 
     def test_lowest_frontier_task_when_review_is_empty(self) -> None:
-        groups = group([], [ready(204, parent_number=107), ready(174, parent_number=158), ready(191, parent_number=158)], SPECS, {})
+        groups = group(
+            [],
+            [
+                ready(204, parent_number=107),
+                ready(174, parent_number=158),
+                ready(191, parent_number=158),
+            ],
+            SPECS,
+            {},
+        )
         self.assertEqual(next_step(groups), IssueRow(174, "Task 174", frontier=True))
 
     def test_nothing_when_review_and_build_are_empty(self) -> None:

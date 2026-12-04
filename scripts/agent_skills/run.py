@@ -74,8 +74,17 @@ class Digest:
 
     def render(self) -> str:
         shown = self.matches[-SUMMARY_LIMIT:]
-        count = f"{len(shown)}" if len(shown) == len(self.matches) else f"last {len(shown)} of {len(self.matches)}"
-        parts = [f"## Summary lines ({count})", *shown, f"## Last {self.last.maxlen} lines", *self.last]
+        count = (
+            f"{len(shown)}"
+            if len(shown) == len(self.matches)
+            else f"last {len(shown)} of {len(self.matches)}"
+        )
+        parts = [
+            f"## Summary lines ({count})",
+            *shown,
+            f"## Last {self.last.maxlen} lines",
+            *self.last,
+        ]
         return "\n".join(parts) + "\n"
 
 
@@ -93,15 +102,24 @@ def slug(text: str) -> str:
 def label(command: list[str], name: str | None) -> str:
     if name:
         return slug(name) or "run"
-    words = [word for word in command if word != "env" and not re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", word)]
+    words = [
+        word
+        for word in command
+        if word != "env" and not re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", word)
+    ]
     return slug(" ".join(Path(word).name for word in words[:2])) or "run"
 
 
 def open_log(command: list[str], name: str | None, gh: GitHub) -> tuple[Path, TextIO]:
     top = gh.toplevel()
-    folder = Path(os.environ.get("TMPDIR") or "/tmp") / "agent-skills" / "runs" / (Path(top).name if top else "norepo")
+    folder = (
+        Path(os.environ.get("TMPDIR") or "/tmp")
+        / "agent-skills"
+        / "runs"
+        / (Path(top).name if top else "norepo")
+    )
     folder.mkdir(parents=True, exist_ok=True)
-    stem = f"{datetime.now():%Y%m%d-%H%M%S}-{label(command, name)}"
+    stem = f"{datetime.now().astimezone():%Y%m%d-%H%M%S}-{label(command, name)}"
     for attempt in range(1, 100):
         path = folder / (f"{stem}.log" if attempt == 1 else f"{stem}-{attempt}.log")
         try:
@@ -115,27 +133,48 @@ def exit_code(returncode: int) -> int:
     return 128 - returncode if returncode < 0 else returncode
 
 
-def run_command(command: list[str], name: str | None, tail: int, gh: GitHub, out: TextIO, cwd: Path | None = None) -> int:
+def run_command(
+    command: list[str],
+    name: str | None,
+    tail: int,
+    gh: GitHub,
+    out: TextIO,
+    cwd: Path | None = None,
+) -> int:
     path, log = open_log(command, name, gh)
     print(f"log: {path}", file=out, flush=True)
     result = Digest(tail)
     start = time.monotonic()
     with log:
         try:
-            child = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=cwd)
+            child = subprocess.Popen(
+                command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=cwd
+            )
         except (FileNotFoundError, PermissionError) as error:
             missing = isinstance(error, FileNotFoundError)
-            message = f"agent-skills run: {'command not found' if missing else 'not executable'}: {command[0]}"
+            message = (
+                f"agent-skills run: {'command not found' if missing else 'not executable'}: "
+                f"{command[0]}"
+            )
             print(message, file=sys.stderr)
             log.write(message + "\n")
             code = NOT_FOUND if missing else NOT_EXECUTABLE
         else:
+
             def forward(signum: int, frame: object) -> None:
                 child.send_signal(signum)
 
-            # Python accepts signal handlers only in the main thread, so a run started from another thread does not forward signals.
+            # Python accepts signal handlers only in the main thread, so a run started from another
+            # thread does not forward signals.
             in_main = threading.current_thread() is threading.main_thread()
-            previous = {signum: signal.signal(signum, forward) for signum in (signal.SIGINT, signal.SIGTERM)} if in_main else {}
+            previous = (
+                {
+                    signum: signal.signal(signum, forward)
+                    for signum in (signal.SIGINT, signal.SIGTERM)
+                }
+                if in_main
+                else {}
+            )
             try:
                 assert child.stdout is not None
                 with child.stdout:
@@ -164,12 +203,27 @@ def add_parser(verbs: argparse._SubParsersAction) -> argparse.ArgumentParser:
     parser = verbs.add_parser(
         "run",
         help="run a test, lint or build command once, keep the full log and print a short summary",
-        description="Runs CMD without a shell, saves its output to a log file and prints the log path, the exit code, "
-        "the summary lines and the last lines. Exits with the command's own code, 125 on a usage error, "
-        "127 when the command is not found and 128 plus the signal number when a signal ends it.",
+        description=(
+            "Runs CMD without a shell, saves its output to a log file and prints the log "
+            "path, the exit code, "
+            "the summary lines and the last lines. Exits with the command's own code, 125 on "
+            "a usage error, "
+            "127 when the command is not found and 128 plus the signal number when a "
+            "signal ends it."
+        ),
     )
-    parser.add_argument("--name", metavar="LABEL", help="label for the log file name (default: the first two words of CMD)")
-    parser.add_argument("--tail", type=tail_count, default=15, metavar="N", help="how many last lines to print (default: 15)")
+    parser.add_argument(
+        "--name",
+        metavar="LABEL",
+        help="label for the log file name (default: the first two words of CMD)",
+    )
+    parser.add_argument(
+        "--tail",
+        type=tail_count,
+        default=15,
+        metavar="N",
+        help="how many last lines to print (default: 15)",
+    )
     parser.add_argument("command", nargs=argparse.REMAINDER, metavar="-- CMD [ARG...]")
 
     def usage_error(message: str) -> None:
@@ -183,5 +237,7 @@ def add_parser(verbs: argparse._SubParsersAction) -> argparse.ArgumentParser:
 def run_verb(gh: GitHub, args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
     if not command:
-        parser.error("no command given. Put it after --, for example: agent-skills run -- uv run pytest -q")
+        parser.error(
+            "no command given. Put it after --, for example: agent-skills run -- uv run pytest -q"
+        )
     return run_command(command, args.name, args.tail, gh, sys.stdout)

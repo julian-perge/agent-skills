@@ -9,29 +9,33 @@ from agent_skills import brief, cli, render
 from fakes import FakeRunner, fixture_json, fixture_text
 
 BLENDER = "julian-perge/blender-addon-rs317-667mqo-makeup"
-BLENDER_SPECS = ["12-contact-sheet-and-runbook.md", "12-sword-flourish-test.md", "35-draynor-region-import.md"]
+BLENDER_SPECS = [
+    "12-contact-sheet-and-runbook.md",
+    "12-sword-flourish-test.md",
+    "35-draynor-region-import.md",
+]
 
 INTRO = None
 EVERY = [INTRO, "Helpers"]
 
 BLENDER_HEADINGS = {
-    "idea": EVERY + ["Stages", "Design", "Commit review", "Reports and output decisions"],
-    "design": EVERY + ["Stages", "Design", "Commit review", "Reports and output decisions"],
-    "spec": EVERY + ["Design", "Spec", "Commit review", "Reports and output decisions"],
-    "plan": EVERY + ["Labels", "Plan", "Commit review", "Reports and output decisions"],
-    "build": EVERY + ["Build", "Commit review", "Reports and output decisions"],
-    "bug": EVERY + ["Build", "Commit review", "Reports and output decisions"],
-    "review": EVERY + ["Commit review", "Review", "Reports and output decisions"],
+    "idea": [*EVERY, "Stages", "Design", "Commit review", "Reports and output decisions"],
+    "design": [*EVERY, "Stages", "Design", "Commit review", "Reports and output decisions"],
+    "spec": [*EVERY, "Design", "Spec", "Commit review", "Reports and output decisions"],
+    "plan": [*EVERY, "Labels", "Plan", "Commit review", "Reports and output decisions"],
+    "build": [*EVERY, "Build", "Commit review", "Reports and output decisions"],
+    "bug": [*EVERY, "Build", "Commit review", "Reports and output decisions"],
+    "review": [*EVERY, "Commit review", "Review", "Reports and output decisions"],
 }
 
 URCHIN_HEADINGS = {
-    "idea": EVERY + ["Stages", "Design", "Reports"],
-    "design": EVERY + ["Stages", "Design", "Reports"],
-    "spec": EVERY + ["Design", "Spec", "Reports"],
-    "plan": EVERY + ["Labels", "Plan", "Reports"],
-    "build": EVERY + ["Build", "Reports"],
-    "bug": EVERY + ["Build", "Reports"],
-    "review": EVERY + ["Review", "Reports"],
+    "idea": [*EVERY, "Stages", "Design", "Reports"],
+    "design": [*EVERY, "Stages", "Design", "Reports"],
+    "spec": [*EVERY, "Design", "Spec", "Reports"],
+    "plan": [*EVERY, "Labels", "Plan", "Reports"],
+    "build": [*EVERY, "Build", "Reports"],
+    "bug": [*EVERY, "Build", "Reports"],
+    "review": [*EVERY, "Review", "Reports"],
 }
 
 
@@ -42,8 +46,10 @@ def heading(section: str) -> str | None:
 
 def file_sections(text: str) -> dict[str | None, str]:
     """Cuts the file at each line that starts with "## ", independently of brief.py."""
-    starts = [0] + [i + 1 for i, char in enumerate(text) if char == "\n" and text.startswith("## ", i + 1)]
-    pieces = [text[start:end] for start, end in zip(starts, starts[1:] + [len(text)])]
+    starts = [0] + [
+        i + 1 for i, char in enumerate(text) if char == "\n" and text.startswith("## ", i + 1)
+    ]
+    pieces = [text[start:end] for start, end in zip(starts, [*starts[1:], len(text)], strict=False)]
     return {heading(piece): piece for piece in pieces}
 
 
@@ -69,22 +75,29 @@ class StageSectionsTest(unittest.TestCase):
                 text = fixture_text(name)
                 intro = brief.stage_sections(text, "build")[0]
                 self.assertTrue(intro.startswith("The user types each stage."))
-                self.assertTrue(text.endswith(intro + text[text.index("## Helpers\n"):]))
+                self.assertTrue(text.endswith(intro + text[text.index("## Helpers\n") :]))
 
     def test_an_intro_of_one_paragraph_gives_no_section(self) -> None:
-        self.assertEqual(brief.stage_sections("# Workflow\n\nRead this first.\n## Build\nb\n", "build"), ["## Build\nb\n"])
+        self.assertEqual(
+            brief.stage_sections("# Workflow\n\nRead this first.\n## Build\nb\n", "build"),
+            ["## Build\nb\n"],
+        )
 
     def test_the_earlier_layout_section_goes_to_no_stage(self) -> None:
         text = "## Earlier layout\nold paths\n## Build\nb\n"
         for stage in brief.STAGES:
             with self.subTest(stage=stage):
-                self.assertNotIn("## Earlier layout\nold paths\n", brief.stage_sections(text, stage))
+                self.assertNotIn(
+                    "## Earlier layout\nold paths\n", brief.stage_sections(text, stage)
+                )
 
     def test_an_unknown_heading_goes_to_every_stage(self) -> None:
         text = fixture_text("workflow-urchin.md") + "## Local notes\nKeep this.\n"
         for stage in brief.STAGES:
             with self.subTest(stage=stage):
-                self.assertEqual(brief.stage_sections(text, stage)[-1], "## Local notes\nKeep this.\n")
+                self.assertEqual(
+                    brief.stage_sections(text, stage)[-1], "## Local notes\nKeep this.\n"
+                )
 
     def test_the_unattended_run_section_of_each_seed_goes_to_every_stage(self) -> None:
         seeds = Path(__file__).resolve().parents[3] / "references" / "workflow"
@@ -92,13 +105,23 @@ class StageSectionsTest(unittest.TestCase):
             text = (seeds / name).read_text(encoding="utf-8")
             for stage in brief.STAGES:
                 with self.subTest(seed=name, stage=stage):
-                    self.assertEqual(sum(section.startswith("## Unattended run\n") for section in brief.stage_sections(text, stage)), 1)
+                    self.assertEqual(
+                        sum(
+                            section.startswith("## Unattended run\n")
+                            for section in brief.stage_sections(text, stage)
+                        ),
+                        1,
+                    )
 
     def test_the_checks_and_the_evidence_paths_go_to_build_bug_and_review(self) -> None:
         text = "## Checks\n- `just gut`\n## Evidence paths\n- `scenes/**`\n"
         for stage in brief.STAGES:
             with self.subTest(stage=stage):
-                wanted = ["## Checks\n- `just gut`\n", "## Evidence paths\n- `scenes/**`\n"] if stage in ("build", "bug", "review") else []
+                wanted = (
+                    ["## Checks\n- `just gut`\n", "## Evidence paths\n- `scenes/**`\n"]
+                    if stage in ("build", "bug", "review")
+                    else []
+                )
                 self.assertEqual(brief.stage_sections(text, stage), wanted)
 
     def test_headings_match_by_first_word_without_case(self) -> None:
@@ -113,16 +136,25 @@ class StageSectionsTest(unittest.TestCase):
         self.assertEqual(brief.stage_sections("## Build\nb\n", "build"), ["## Build\nb\n"])
 
     def test_a_last_line_with_no_newline_is_kept(self) -> None:
-        self.assertEqual(brief.stage_sections("# Workflow\n\nFirst.\n\nSecond.\n## Build\nb", "build"), ["Second.\n", "## Build\nb"])
+        self.assertEqual(
+            brief.stage_sections("# Workflow\n\nFirst.\n\nSecond.\n## Build\nb", "build"),
+            ["Second.\n", "## Build\nb"],
+        )
 
 
 class StageNameTest(unittest.TestCase):
     def test_command_names_give_the_same_sections(self) -> None:
         text = fixture_text("workflow-blender.md")
-        for command, stage in (("idea-refine", "idea"), ("interview-me", "design"), ("test", "bug")):
+        for command, stage in (
+            ("idea-refine", "idea"),
+            ("interview-me", "design"),
+            ("test", "bug"),
+        ):
             with self.subTest(command=command):
                 self.assertEqual(brief.stage_name(command), stage)
-                self.assertEqual(brief.stage_sections(text, command), brief.stage_sections(text, stage))
+                self.assertEqual(
+                    brief.stage_sections(text, command), brief.stage_sections(text, stage)
+                )
 
     def test_stage_names_are_their_own_name(self) -> None:
         for stage in brief.STAGES:
@@ -161,8 +193,13 @@ class BriefVerbTest(unittest.TestCase):
         return code, out.getvalue(), err.getvalue(), runner
 
     def rules(self, stage: str) -> str:
-        note = "These are all the rules of docs/agents/workflow.md that this stage needs. Do not read that file."
-        return f"# Rules for {stage}, from docs/agents/workflow.md\n\n{note}\n\n" + "".join(brief.stage_sections(self.workflow, stage))
+        note = (
+            "These are all the rules of docs/agents/workflow.md that this stage needs. Do not "
+            "read that file."
+        )
+        return f"# Rules for {stage}, from docs/agents/workflow.md\n\n{note}\n\n" + "".join(
+            brief.stage_sections(self.workflow, stage)
+        )
 
     def test_build_prints_the_rules_then_the_issue_from_its_second_line(self) -> None:
         code, out, _, _ = self.run_cli(["brief", "build", "35"], "issue-blender-35.json")
@@ -190,15 +227,21 @@ class BriefVerbTest(unittest.TestCase):
         self.assertNotIn("[cut: ", newest)
 
     def test_review_prints_the_rules_then_the_task_then_the_pr(self) -> None:
-        code, out, _, _ = self.run_cli(["brief", "review", "66"], "pr-blender-66.json", "issue-blender-35.json")
+        code, out, _, _ = self.run_cli(
+            ["brief", "review", "66"], "pr-blender-66.json", "issue-blender-35.json"
+        )
         _, pr, _, _ = self.run_cli(["pr", "66"], "pr-blender-66.json")
         _, build, _, _ = self.run_cli(["brief", "build", "35"], "issue-blender-35.json")
         task = build.removeprefix(self.rules("build") + "# Issue #35\n")
         self.assertEqual(code, 0)
-        self.assertEqual(out, self.rules("review") + "# Task #49\n" + task + "# PR #66\n" + pr.split("\n", 1)[1])
+        self.assertEqual(
+            out, self.rules("review") + "# Task #49\n" + task + "# PR #66\n" + pr.split("\n", 1)[1]
+        )
 
     def test_review_prints_the_decisions_of_the_task_before_the_pr(self) -> None:
-        code, out, _, _ = self.run_cli(["brief", "review", "66"], "pr-blender-66.json", "issue-blender-84.json")
+        code, out, _, _ = self.run_cli(
+            ["brief", "review", "66"], "pr-blender-66.json", "issue-blender-84.json"
+        )
         self.assertEqual(code, 0)
         self.assertIn("## Decisions (2)\n", out)
         self.assertLess(out.index("## Decisions"), out.index("# PR #66\n"))
@@ -219,7 +262,9 @@ class BriefVerbTest(unittest.TestCase):
         self.assertEqual(brief_runner.gh_calls(), issue_runner.gh_calls())
 
     def test_review_adds_only_the_issue_call_of_the_task(self) -> None:
-        _, _, _, brief_runner = self.run_cli(["brief", "review", "66"], "pr-blender-66.json", "issue-blender-35.json")
+        _, _, _, brief_runner = self.run_cli(
+            ["brief", "review", "66"], "pr-blender-66.json", "issue-blender-35.json"
+        )
         _, _, _, pr_runner = self.run_cli(["pr", "66"], "pr-blender-66.json")
         _, _, _, issue_runner = self.run_cli(["issue", "49"], "issue-blender-35.json")
         self.assertEqual(brief_runner.gh_calls(), pr_runner.gh_calls() + issue_runner.gh_calls())

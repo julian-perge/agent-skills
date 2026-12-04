@@ -21,12 +21,20 @@ REVIEWER = "agent-skills:code-reviewer subagent"
 
 
 def decision(head: str | None, reviewer: str | None = REVIEWER) -> str:
-    lines = [f"Reviewed head: {head}"] * (head is not None) + [f"Reviewer: {reviewer}"] * (reviewer is not None)
-    return "### Decisions from the review of PR #326\n\n" + "".join(f"{line}\n" for line in lines) + "\n- No findings."
+    lines = [f"Reviewed head: {head}"] * (head is not None) + [f"Reviewer: {reviewer}"] * (
+        reviewer is not None
+    )
+    return (
+        "### Decisions from the review of PR #326\n\n"
+        + "".join(f"{line}\n" for line in lines)
+        + "\n- No findings."
+    )
 
 
 DECISION = decision(HEAD)
-OPEN = land.LandPull(326, "Place the doll", base="main", head=BRANCH, head_commit=HEAD, comments=(DECISION,))
+OPEN = land.LandPull(
+    326, "Place the doll", base="main", head=BRANCH, head_commit=HEAD, comments=(DECISION,)
+)
 NO_EVIDENCE = land.Evidence(configured=False)
 GATE = "docs/agents/workflow.md"
 
@@ -35,8 +43,15 @@ def workflow(items: str) -> str:
     return f"# Workflow\n\n## Checks\n\n{items}"
 
 
-def refusals(pull: land.LandPull = OPEN, branch: str = BRANCH, commit: str = HEAD, dirty: bool = False, behind: int = 0,
-             found: land.Evidence = NO_EVIDENCE, commands: tuple[str, ...] = ("just gut",)) -> list[str]:
+def refusals(
+    pull: land.LandPull = OPEN,
+    branch: str = BRANCH,
+    commit: str = HEAD,
+    dirty: bool = False,
+    behind: int = 0,
+    found: land.Evidence = NO_EVIDENCE,
+    commands: tuple[str, ...] = ("just gut",),
+) -> list[str]:
     return land.refusals(pull, branch, commit, dirty, behind, found, commands)
 
 
@@ -49,66 +64,143 @@ class RefusalsTest(unittest.TestCase):
         self.assertEqual(refusals(), [])
 
     def test_a_merged_pull_request_gives_only_that_reason(self) -> None:
-        self.assertEqual(refusals(changed(state="MERGED", comments=()), branch="main"), ["the pull request is merged."])
+        self.assertEqual(
+            refusals(changed(state="MERGED", comments=()), branch="main"),
+            ["the pull request is merged."],
+        )
 
     def test_a_draft(self) -> None:
         self.assertEqual(refusals(changed(draft=True)), ["the pull request is a draft."])
 
     def test_another_branch(self) -> None:
-        self.assertEqual(refusals(branch="main"), [f"this checkout is on main, not on the PR branch {BRANCH}. Run `gh pr checkout 326`."])
+        self.assertEqual(
+            refusals(branch="main"),
+            [f"this checkout is on main, not on the PR branch {BRANCH}. Run `gh pr checkout 326`."],
+        )
 
     def test_a_commit_that_is_not_the_head_of_the_pull_request(self) -> None:
-        self.assertEqual(refusals(commit="1234567890abcdef"), ["HEAD is 12345678 and the pull request is at 6baf62c2. Push or pull until they are the same commit."])
+        self.assertEqual(
+            refusals(commit="1234567890abcdef"),
+            [
+                (
+                    "HEAD is 12345678 and the pull request is at 6baf62c2. Push or pull until "
+                    "they are the same commit."
+                )
+            ],
+        )
 
     def test_a_tree_with_changes(self) -> None:
-        self.assertEqual(refusals(dirty=True), ["the working tree has changes. Commit and push them, or stash them."])
+        self.assertEqual(
+            refusals(dirty=True),
+            ["the working tree has changes. Commit and push them, or stash them."],
+        )
 
     def test_a_branch_behind_its_base(self) -> None:
         self.assertEqual(
             refusals(behind=2),
-            ["the PR branch is 2 commits behind main, so the checks would not test the merged code. Run `git merge origin/main`, push, and run the command again."],
+            [
+                (
+                    "the PR branch is 2 commits behind main, so the checks would not test the "
+                    "merged code. Run `git merge origin/main`, push, and run the command "
+                    "again."
+                )
+            ],
         )
 
     def test_merge_conflicts(self) -> None:
-        self.assertEqual(refusals(changed(mergeable="CONFLICTING")), ["the pull request has merge conflicts with main."])
+        self.assertEqual(
+            refusals(changed(mergeable="CONFLICTING")),
+            ["the pull request has merge conflicts with main."],
+        )
 
     def test_an_unknown_merge_state(self) -> None:
         self.assertIn("has not worked out yet", refusals(changed(mergeable="UNKNOWN"))[0])
 
     def test_no_review_decision_comment(self) -> None:
-        reasons = refusals(changed(comments=("### Decisions from the build of #227\n\n- a", "### Decisions from the review of PR #32\n\n- b")))
+        reasons = refusals(
+            changed(
+                comments=(
+                    "### Decisions from the build of #227\n\n- a",
+                    "### Decisions from the review of PR #32\n\n- b",
+                )
+            )
+        )
         self.assertEqual(
             reasons,
-            ["no review decision comment names PR #326 on the pull request, on an issue it closes or on the parent of one. "
-             "The review posts it with `agent-skills decide <issue or PR> --from review --pr 326 --reviewer <reviewer>`."],
+            [
+                (
+                    "no review decision comment names PR #326 on the pull request, on an "
+                    "issue it closes or on the parent of one. "
+                    "The review posts it with `agent-skills decide <issue or PR> --from "
+                    "review --pr 326 --reviewer <reviewer>`."
+                )
+            ],
         )
 
     def test_a_review_decision_without_its_two_lines(self) -> None:
-        cases = ((decision(None), "no `Reviewed head:` line"), (decision(HEAD, None), "no `Reviewer:` line"),
-                 (decision(None, None), "no `Reviewed head:` line and no `Reviewer:` line"), (decision(HEAD[:8]), "no `Reviewed head:` line"))
+        cases = (
+            (decision(None), "no `Reviewed head:` line"),
+            (decision(HEAD, None), "no `Reviewer:` line"),
+            (decision(None, None), "no `Reviewed head:` line and no `Reviewer:` line"),
+            (decision(HEAD[:8]), "no `Reviewed head:` line"),
+        )
         for body, missing in cases:
             with self.subTest(body=body):
                 self.assertEqual(
                     refusals(changed(comments=(body,))),
-                    [f"the newest review decision comment of PR #326 has {missing}. The reviewer posts the decision again with "
-                     "`agent-skills decide <issue or PR> --from review --pr 326 --reviewer <reviewer>`, which writes both lines."],
+                    [
+                        (
+                            f"the newest review decision comment of PR #326 has {missing}. "
+                            f"The reviewer posts the decision again with "
+                            "`agent-skills decide <issue or PR> --from review --pr 326 "
+                            "--reviewer <reviewer>`, which writes both lines."
+                        )
+                    ],
                 )
 
     def test_only_the_newest_review_decision_counts(self) -> None:
-        self.assertIn("has no `Reviewer:` line", refusals(changed(comments=(DECISION, decision(HEAD, None))))[0])
+        self.assertIn(
+            "has no `Reviewer:` line",
+            refusals(changed(comments=(DECISION, decision(HEAD, None))))[0],
+        )
         self.assertEqual(refusals(changed(comments=(decision(HEAD, None), DECISION))), [])
 
     def test_a_stale_review_is_a_reason_only_when_the_comment_is_whole(self) -> None:
         stale = ["the review covers 11111111, but the PR head is 6baf62c2 and its change differs."]
-        self.assertEqual(land.refusals(OPEN, BRANCH, HEAD, False, 0, NO_EVIDENCE, ("just gut",), stale=stale), stale)
-        self.assertEqual(len(land.refusals(changed(comments=()), BRANCH, HEAD, False, 0, NO_EVIDENCE, ("just gut",), stale=stale)), 1)
+        self.assertEqual(
+            land.refusals(OPEN, BRANCH, HEAD, False, 0, NO_EVIDENCE, ("just gut",), stale=stale),
+            stale,
+        )
+        self.assertEqual(
+            len(
+                land.refusals(
+                    changed(comments=()),
+                    BRANCH,
+                    HEAD,
+                    False,
+                    0,
+                    NO_EVIDENCE,
+                    ("just gut",),
+                    stale=stale,
+                )
+            ),
+            1,
+        )
 
     def test_only_a_whole_first_line_is_a_review_decision(self) -> None:
-        for body in ("### Decisions from the review of PR #3260", "### Decisions from the review of PR #326 are not made yet",
-                     "Decisions pending. Later: decisions from the review of PR #326", "Notes\n### Decisions from the review of PR #326"):
+        for body in (
+            "### Decisions from the review of PR #3260",
+            "### Decisions from the review of PR #326 are not made yet",
+            "Decisions pending. Later: decisions from the review of PR #326",
+            "Notes\n### Decisions from the review of PR #326",
+        ):
             with self.subTest(body=body):
                 self.assertIsNone(land.review_decision(326, [body]))
-        for body in (DECISION, "**Decisions from the review of PR #326**\n\n- a", "decisions from the review of pr #326"):
+        for body in (
+            DECISION,
+            "**Decisions from the review of PR #326**\n\n- a",
+            "decisions from the review of pr #326",
+        ):
             with self.subTest(body=body):
                 self.assertEqual(land.review_decision(326, [body]), body)
 
@@ -116,35 +208,70 @@ class RefusalsTest(unittest.TestCase):
         self.assertEqual(len(refusals(branch="main", behind=4)), 1)
 
     def test_missing_evidence(self) -> None:
-        reasons = refusals(found=land.Evidence(True, ("scenes/a.tscn",), 0, "the verify-urchin skill"))
+        reasons = refusals(
+            found=land.Evidence(True, ("scenes/a.tscn",), 0, "the verify-urchin skill")
+        )
         self.assertEqual(
             reasons,
-            ["it changes 1 evidence path (scenes/a.tscn), and its body has no `## Verification` section with an image. "
-             "Make the screenshots with the verify-urchin skill. Then run `agent-skills evidence 326 --add <image>...`."],
+            [
+                (
+                    "it changes 1 evidence path (scenes/a.tscn), and its body has no `## "
+                    "Verification` section with an image. "
+                    "Make the screenshots with the verify-urchin skill. Then run "
+                    "`agent-skills evidence 326 --add <image>...`."
+                )
+            ],
         )
 
     def test_no_check_command(self) -> None:
-        self.assertEqual(refusals(commands=()), ["docs/agents/workflow.md has no `## Checks` heading with a command, so the checks of the repo cannot run."])
+        self.assertEqual(
+            refusals(commands=()),
+            [
+                (
+                    "docs/agents/workflow.md has no `## Checks` heading with a command, so "
+                    "the checks of the repo cannot run."
+                )
+            ],
+        )
 
     def test_every_reason_is_listed(self) -> None:
-        self.assertEqual(len(refusals(changed(draft=True, mergeable="CONFLICTING", comments=()), dirty=True, behind=1, commands=())), 6)
+        self.assertEqual(
+            len(
+                refusals(
+                    changed(draft=True, mergeable="CONFLICTING", comments=()),
+                    dirty=True,
+                    behind=1,
+                    commands=(),
+                )
+            ),
+            6,
+        )
 
 
 class WorktreesTest(unittest.TestCase):
     def test_the_main_worktree_is_first_and_a_detached_one_has_no_branch(self) -> None:
         porcelain = (
             "worktree /home/j/code/urchin\nHEAD 2521519\nbranch refs/heads/main\n\n"
-            "worktree /home/j/code/urchin/.claude/worktrees/a b\nHEAD 6baf62c\nbranch refs/heads/fix/227-inventory-doll\n\n"
+            "worktree /home/j/code/urchin/.claude/worktrees/a b\nHEAD 6baf62c\nbranch "
+            "refs/heads/fix/227-inventory-doll\n\n"
             "worktree /tmp/x\nHEAD 1111111\ndetached\n"
         )
         self.assertEqual(
             parse_worktrees(porcelain),
-            [("/home/j/code/urchin", "main"), ("/home/j/code/urchin/.claude/worktrees/a b", BRANCH), ("/tmp/x", None)],
+            [
+                ("/home/j/code/urchin", "main"),
+                ("/home/j/code/urchin/.claude/worktrees/a b", BRANCH),
+                ("/tmp/x", None),
+            ],
         )
 
 
 class LandCase(unittest.TestCase):
-    """Runs `land` with real git: a bare origin, a clone on the PR branch, and a fake gh whose merge really merges on the origin."""
+    """Runs `land` with real git.
+
+    It uses a bare origin, a clone on the PR branch, and a fake gh whose merge really merges on the
+    origin.
+    """
 
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()
@@ -154,11 +281,15 @@ class LandCase(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
         self.marker = self.folder / "check-ran"
-        self.origin, self.work = new_origin(self.folder, {**self.base_files(), "app.txt": "one\n", ".gitignore": "ignored.env\n"})
+        self.origin, self.work = new_origin(
+            self.folder, {**self.base_files(), "app.txt": "one\n", ".gitignore": "ignored.env\n"}
+        )
         git(self.work, "switch", "-q", "-c", BRANCH)
-        self.head = commit(self.work, {"app.txt": "two\n", **self.branch_files()}, "fix: the app (#227)")
+        self.head = commit(
+            self.work, {"app.txt": "two\n", **self.branch_files()}, "fix: the app (#227)"
+        )
         git(self.work, "push", "-q", "-u", "origin", BRANCH)
-        self.addCleanup(os.chdir, os.getcwd())
+        self.addCleanup(os.chdir, str(Path.cwd()))
         os.chdir(self.work)
 
     def base_files(self) -> dict[str, str]:
@@ -168,21 +299,40 @@ class LandCase(unittest.TestCase):
         return {}
 
     def check(self, marker: str, code: int = 0) -> str:
-        """A list item for `## Checks` that writes its working directory to a marker file and exits with `code`."""
+        """A list item for `## Checks` that writes its working directory to a marker file.
+
+        It exits with `code`.
+        """
         path = self.folder / marker
-        return f'- `{sys.executable} -c "import os, pathlib, sys; pathlib.Path({str(path)!r}).write_text(os.getcwd()); sys.exit({code})"`\n'
+        return (
+            f'- `{sys.executable} -c "import os, pathlib, sys; '
+            f'pathlib.Path({str(path)!r}).write_text(os.getcwd()); sys.exit({code})"`\n'
+        )
 
     def pull(self, **changes: object) -> str:
         data = json.loads(fixture_text("land-urchin-326.json"))
         files = {"totalCount": 1, "nodes": [{"path": "app.txt"}]}
-        pull = {"state": "OPEN", "mergeable": "MERGEABLE", "headRefName": BRANCH, "headRefOid": self.head, "files": files, "body": "Closes #227\n",
-                "comments": self.comments(decision(self.head)), **changes}
+        pull = {
+            "state": "OPEN",
+            "mergeable": "MERGEABLE",
+            "headRefName": BRANCH,
+            "headRefOid": self.head,
+            "files": files,
+            "body": "Closes #227\n",
+            "comments": self.comments(decision(self.head)),
+            **changes,
+        }
         data["data"]["repository"]["pullRequest"].update(pull)
         return json.dumps(data)
 
     def comments(self, *bodies: str) -> dict[str, object]:
         """Comments that are newer than every comment of the fixture."""
-        return {"nodes": [{"body": body, "createdAt": f"2026-11-23T{10 + index:02}:00:00Z"} for index, body in enumerate(bodies)]}
+        return {
+            "nodes": [
+                {"body": body, "createdAt": f"2026-11-23T{10 + index:02}:00:00Z"}
+                for index, body in enumerate(bodies)
+            ]
+        }
 
     def merge_on_origin(self) -> None:
         side = self.folder / "merger"
@@ -209,12 +359,20 @@ class LandCase(unittest.TestCase):
     def land(self, runner: RealGit | None = None) -> tuple[int, str, str, RealGit]:
         runner = runner or self.merging()
         out, err = io.StringIO(), io.StringIO()
-        with redirect_stdout(out), redirect_stderr(err), mock.patch("agent_skills.cli.time.sleep") as self.sleep:
+        with (
+            redirect_stdout(out),
+            redirect_stderr(err),
+            mock.patch("agent_skills.cli.time.sleep") as self.sleep,
+        ):
             code = cli.main(["--repo", URCHIN, "land", "326"], runner)
         return code, out.getvalue(), err.getvalue(), runner
 
     def merging(self, *pulls: str, on_merge: Callable[[], None] | None = None) -> RealGit:
-        """A runner whose gh merges on the origin, runs `on_merge` after that, and then reports the pull request as merged."""
+        """A runner whose gh merges on the origin and runs `on_merge` after that.
+
+        Then it reports the pull request as merged.
+        """
+
         def merge() -> None:
             self.merge_on_origin()
             if on_merge:
@@ -232,8 +390,13 @@ class LandCase(unittest.TestCase):
     def branches(self, repo: Path, *args: str) -> list[str]:
         return git(repo, "branch", "--format=%(refname:short)", *args).split()
 
-    def assert_refused(self, reason: str, runner: RealGit | None = None, branch: str = BRANCH) -> str:
-        """Exit 1 with the reason, and nothing ran or changed: no check, no merge, and both repos as they were."""
+    def assert_refused(
+        self, reason: str, runner: RealGit | None = None, branch: str = BRANCH
+    ) -> str:
+        """Exit 1 with the reason, and nothing ran or changed.
+
+        There was no check and no merge, and both repos are as they were.
+        """
         code, out, err, runner = self.land(runner)
         self.assertEqual((code, out), (1, ""))
         self.assertEqual(err.splitlines()[0], "Not landed: PR #326")
@@ -256,11 +419,27 @@ class LandVerbTest(LandCase):
         self.assertEqual(git(self.work, "log", "-1", "--format=%s"), "Merge pull request #326")
         self.assertEqual(self.branches(self.work, "--all"), ["main", "origin", "origin/main"])
         self.assertEqual(git(self.work, "status", "--porcelain"), "")
-        self.assertIn(["gh", "pr", "merge", "326", "--repo", URCHIN, "--merge", "--delete-branch", "--match-head-commit", self.head], runner.calls)
-        self.assertTrue(out.endswith(
-            "Landed PR #326 into main: https://github.com/julian-perge/urchin/pull/326\n"
-            f"This checkout is on main at {merge[:7]}.\nDeleted the local branch {BRANCH}.\n"
-        ))
+        self.assertIn(
+            [
+                "gh",
+                "pr",
+                "merge",
+                "326",
+                "--repo",
+                URCHIN,
+                "--merge",
+                "--delete-branch",
+                "--match-head-commit",
+                self.head,
+            ],
+            runner.calls,
+        )
+        self.assertTrue(
+            out.endswith(
+                "Landed PR #326 into main: https://github.com/julian-perge/urchin/pull/326\n"
+                f"This checkout is on main at {merge[:7]}.\nDeleted the local branch {BRANCH}.\n"
+            )
+        )
         self.assertTrue(all(names_repo(call, URCHIN) for call in runner.gh_calls()))
 
     def test_the_checks_run_in_the_repo_root(self) -> None:
@@ -274,15 +453,22 @@ class LandVerbTest(LandCase):
         self.assert_refused("the pull request is a draft.", self.runner(self.pull(isDraft=True)))
 
     def test_a_merged_pull_request_is_refused(self) -> None:
-        err = self.assert_refused("the pull request is merged.", self.runner(self.pull(state="MERGED")))
+        err = self.assert_refused(
+            "the pull request is merged.", self.runner(self.pull(state="MERGED"))
+        )
         self.assertEqual(len(err.splitlines()), 2)
 
     def test_a_checkout_on_another_branch_is_refused(self) -> None:
         git(self.work, "switch", "-q", "main")
-        self.assert_refused(f"this checkout is on main, not on the PR branch {BRANCH}.", branch="main")
+        self.assert_refused(
+            f"this checkout is on main, not on the PR branch {BRANCH}.", branch="main"
+        )
 
     def test_a_checkout_that_is_not_at_the_head_of_the_pull_request_is_refused(self) -> None:
-        self.assert_refused(f"HEAD is {self.head[:8]} and the pull request is at 11111111.", self.runner(self.pull(headRefOid="1" * 40)))
+        self.assert_refused(
+            f"HEAD is {self.head[:8]} and the pull request is at 11111111.",
+            self.runner(self.pull(headRefOid="1" * 40)),
+        )
 
     def test_a_changed_tracked_file_is_refused(self) -> None:
         (self.work / "app.txt").write_text("not committed\n")
@@ -290,41 +476,71 @@ class LandVerbTest(LandCase):
 
     def test_a_branch_behind_its_base_is_refused(self) -> None:
         self.push_to_main()
-        self.assert_refused("the PR branch is 1 commit behind main, so the checks would not test the merged code.")
+        self.assert_refused(
+            "the PR branch is 1 commit behind main, so the checks would not test the merged code."
+        )
 
     def test_merge_conflicts_are_refused(self) -> None:
-        self.assert_refused("the pull request has merge conflicts with main.", self.runner(self.pull(mergeable="CONFLICTING")))
+        self.assert_refused(
+            "the pull request has merge conflicts with main.",
+            self.runner(self.pull(mergeable="CONFLICTING")),
+        )
 
     def test_an_unknown_merge_state_is_read_5_times_and_then_refused(self) -> None:
         runner = self.runner(*[self.pull(mergeable="UNKNOWN")] * 5)
-        self.assert_refused("GitHub has not worked out yet whether the pull request merges cleanly.", runner)
+        self.assert_refused(
+            "GitHub has not worked out yet whether the pull request merges cleanly.", runner
+        )
         self.assertEqual(len(runner.gh_calls()), 5)
         self.assertEqual(self.sleep.call_args_list, [mock.call(2)] * 4)
 
     def test_an_unknown_merge_state_that_settles_goes_on(self) -> None:
-        code, _, _, runner = self.land(self.merging(self.pull(mergeable="UNKNOWN"), self.pull()))
+        code, _, _, _runner = self.land(self.merging(self.pull(mergeable="UNKNOWN"), self.pull()))
         self.assertEqual(code, 0)
         self.sleep.assert_called_once_with(2)
 
     def test_no_review_decision_comment_is_refused(self) -> None:
-        issue = {"comments": self.comments("### Decisions from the build of #227\n\n- a"), "parent": None}
-        self.assert_refused("no review decision comment names PR #326", self.runner(self.pull(comments=self.comments(), closingIssuesReferences={"nodes": [issue]})))
+        issue = {
+            "comments": self.comments("### Decisions from the build of #227\n\n- a"),
+            "parent": None,
+        }
+        self.assert_refused(
+            "no review decision comment names PR #326",
+            self.runner(
+                self.pull(comments=self.comments(), closingIssuesReferences={"nodes": [issue]})
+            ),
+        )
 
     def test_a_decision_comment_on_the_parent_issue_counts(self) -> None:
-        issue = {"comments": self.comments(), "parent": {"comments": self.comments(decision(self.head))}}
-        code, _, _, runner = self.land(self.merging(self.pull(comments=self.comments(), closingIssuesReferences={"nodes": [issue]})))
+        issue = {
+            "comments": self.comments(),
+            "parent": {"comments": self.comments(decision(self.head))},
+        }
+        code, _, _, runner = self.land(
+            self.merging(
+                self.pull(comments=self.comments(), closingIssuesReferences={"nodes": [issue]})
+            )
+        )
         self.assertEqual(code, 0)
         self.assertTrue(self.merged(runner))
 
     def test_a_decision_comment_on_the_pull_request_itself_counts(self) -> None:
-        pull = self.pull(closingIssuesReferences={"nodes": []}, comments=self.comments(decision(self.head)))
+        pull = self.pull(
+            closingIssuesReferences={"nodes": []}, comments=self.comments(decision(self.head))
+        )
         code, _, _, runner = self.land(self.merging(pull))
         self.assertEqual(code, 0)
         self.assertTrue(self.merged(runner))
 
     def test_a_merge_that_github_refuses_leaves_the_checkout_alone(self) -> None:
         runner = self.runner(merges=False)
-        runner.gh.on("gh", "pr", "merge", returncode=1, stderr="Pull request is not mergeable: the base branch policy prohibits the merge.")
+        runner.gh.on(
+            "gh",
+            "pr",
+            "merge",
+            returncode=1,
+            stderr="Pull request is not mergeable: the base branch policy prohibits the merge.",
+        )
         runner.gh.on("gh", "pr", "view", stdout="OPEN\n")
         code, _, err, _ = self.land(runner)
         self.assertEqual(code, 2)
@@ -334,10 +550,18 @@ class LandVerbTest(LandCase):
 
     def test_a_merge_that_is_done_although_gh_fails_still_syncs(self) -> None:
         runner = self.runner()
-        runner.gh.on("gh", "pr", "merge", returncode=1, stderr="failed to delete remote branch").on("gh", "pr", "view", stdout="MERGED\n")
-        code, out, err, _ = self.land(runner)
+        runner.gh.on("gh", "pr", "merge", returncode=1, stderr="failed to delete remote branch").on(
+            "gh", "pr", "view", stdout="MERGED\n"
+        )
+        code, _out, err, _ = self.land(runner)
         self.assertEqual(code, 0)
-        self.assertIn("Note: gh reported a problem after the merge: gh failed: failed to delete remote branch\n", err)
+        self.assertIn(
+            (
+                "Note: gh reported a problem after the merge: gh failed: failed to delete "
+                "remote branch\n"
+            ),
+            err,
+        )
         self.assertEqual(git(self.work, "branch", "--show-current"), "main")
         self.assertEqual(self.branches(self.work), ["main"])
 
@@ -345,7 +569,10 @@ class LandVerbTest(LandCase):
         git(self.work, "switch", "-q", "main")
         commit(self.work, {"local.txt": "only here\n"}, "wip: not pushed")
         git(self.work, "switch", "-q", BRANCH)
-        self.assert_refused("the local branch main has 1 commit that the merge will not hold, so it cannot be fast-forwarded after the merge.")
+        self.assert_refused(
+            "the local branch main has 1 commit that the merge will not hold, so it "
+            "cannot be fast-forwarded after the merge."
+        )
 
     def test_a_local_base_branch_that_holds_only_commits_of_the_pull_request_lands(self) -> None:
         git(self.work, "branch", "-f", "main", BRANCH)
@@ -355,14 +582,25 @@ class LandVerbTest(LandCase):
 
     def test_a_base_branch_that_another_worktree_holds_is_refused(self) -> None:
         git(self.work, "worktree", "add", "-q", str(self.folder / "base-tree"), "main")
-        self.assert_refused(f"the base branch main is checked out in the worktree {self.folder / 'base-tree'}, so this checkout cannot switch to it after the merge.")
+        self.assert_refused(
+            f"the base branch main is checked out in the worktree "
+            f"{self.folder / 'base-tree'}, so this checkout cannot switch to it after the "
+            f"merge."
+        )
 
     def test_a_clone_without_the_base_branch_is_an_environment_error(self) -> None:
-        git(self.work, "config", "remote.origin.fetch", f"+refs/heads/{BRANCH}:refs/remotes/origin/{BRANCH}")
+        git(
+            self.work,
+            "config",
+            "remote.origin.fetch",
+            f"+refs/heads/{BRANCH}:refs/remotes/origin/{BRANCH}",
+        )
         git(self.work, "update-ref", "-d", "refs/remotes/origin/main")
         code, out, err, runner = self.land()
         self.assertEqual((code, out), (2, ""))
-        self.assertIn("This clone has no origin/main, so the gate of the base branch cannot be read.", err)
+        self.assertIn(
+            "This clone has no origin/main, so the gate of the base branch cannot be read.", err
+        )
         self.assertFalse(self.merged(runner))
 
     def test_a_gh_merge_that_ends_well_and_merges_nothing_is_not_trusted(self) -> None:
@@ -378,22 +616,45 @@ class LandVerbTest(LandCase):
     def test_six_closing_issues_are_all_read(self) -> None:
         silent = {"comments": self.comments(), "parent": None}
         last = {"comments": self.comments(decision(self.head)), "parent": None}
-        code, _, _, _ = self.land(self.merging(self.pull(comments=self.comments(), closingIssuesReferences={"nodes": [silent] * 5 + [last]})))
+        code, _, _, _ = self.land(
+            self.merging(
+                self.pull(
+                    comments=self.comments(),
+                    closingIssuesReferences={"nodes": [silent] * 5 + [last]},
+                )
+            )
+        )
         self.assertEqual(code, 0)
         self.assertIn("closingIssuesReferences(first: 50)", LAND_QUERY)
 
     def test_a_failure_after_the_merge_says_that_the_pull_request_is_merged(self) -> None:
         def diverge_local_main() -> None:
-            mine = git(self.work, "commit-tree", "refs/heads/main^{tree}", "-p", "refs/heads/main", "-m", "wip: made during the checks")
+            mine = git(
+                self.work,
+                "commit-tree",
+                "refs/heads/main^{tree}",
+                "-p",
+                "refs/heads/main",
+                "-m",
+                "wip: made during the checks",
+            )
             git(self.work, "update-ref", "refs/heads/main", mine)
 
         code, _, err, _ = self.land(self.merging(on_merge=diverge_local_main))
         self.assertEqual(code, 2)
-        self.assertTrue(err.startswith("PR #326 is merged, but the checkout is not synced: `git -C"), err)
+        self.assertTrue(
+            err.startswith("PR #326 is merged, but the checkout is not synced: `git -C"), err
+        )
         self.assertIn(BRANCH, self.branches(self.work))
 
     def test_a_branch_that_moved_after_the_merge_stays(self) -> None:
-        code, out, _, _ = self.land(self.merging(on_merge=lambda: commit(self.work, {"late.txt": "after the merge\n"}, "fix: one more thing")))
+        code, out, _, _ = self.land(
+            self.merging(
+                on_merge=lambda: commit(
+                    self.work, {"late.txt": "after the merge\n"}, "fix: one more thing"
+                )
+            )
+        )
         self.assertEqual(code, 0)
         self.assertIn(f"Kept the local branch {BRANCH}: it moved after the merge.\n", out)
         self.assertEqual(git(self.work, "log", "-1", "--format=%s", BRANCH), "fix: one more thing")
@@ -420,7 +681,14 @@ class ReviewFreshnessTest(LandCase):
         self.head = self.push_branch()
         code, _, err, runner = self.land_after_review_of(reviewed)
         self.assertEqual(code, 0, err)
-        self.assertEqual(err, f"Note: the review covers {reviewed[:8]} and the PR head is {self.head[:8]}, but the change of the pull request has the same patch-id at both, so the review still counts.\n")
+        self.assertEqual(
+            err,
+            (
+                f"Note: the review covers {reviewed[:8]} and the PR head is {self.head[:8]}, "
+                f"but the change of the pull request has the same patch-id at both, so the "
+                f"review still counts.\n"
+            ),
+        )
         self.assertTrue(self.merged(runner))
 
     def test_a_merge_of_the_base_branch_keeps_the_review(self) -> None:
@@ -438,7 +706,8 @@ class ReviewFreshnessTest(LandCase):
         commit(self.work, {"app.txt": "  two\n"}, "fix: indent the app")
         self.head = self.push_branch()
         self.assert_refused(
-            f"the review covers {reviewed[:8]}, but the PR head is {self.head[:8]} and its change differs. "
+            f"the review covers {reviewed[:8]}, but the PR head is {self.head[:8]} and "
+            f"its change differs. "
             "Review the PR again and post the decision with `agent-skills decide`.",
             self.runner(self.pull(comments=self.comments(decision(reviewed)))),
         )
@@ -448,19 +717,30 @@ class ReviewFreshnessTest(LandCase):
         commit(self.work, {"app.txt": "three\n"}, "fix: one more thing")
         self.head = self.push_branch()
         self.assert_refused(
-            f"the review covers {reviewed[:8]}, but the PR head is {self.head[:8]} and its change differs. "
+            f"the review covers {reviewed[:8]}, but the PR head is {self.head[:8]} and "
+            f"its change differs. "
             "Review the PR again and post the decision with `agent-skills decide`.",
             self.runner(self.pull(comments=self.comments(decision(reviewed)))),
         )
 
     def test_a_review_comment_without_the_reviewer_line_is_refused(self) -> None:
         pull = self.pull(comments=self.comments(decision(self.head, None)))
-        self.assert_refused("the newest review decision comment of PR #326 has no `Reviewer:` line. The reviewer posts the decision again with `agent-skills decide", self.runner(pull))
+        self.assert_refused(
+            (
+                "the newest review decision comment of PR #326 has no `Reviewer:` line. The "
+                "reviewer posts the decision again with `agent-skills decide"
+            ),
+            self.runner(pull),
+        )
 
     def test_a_reviewed_commit_that_cannot_be_fetched_is_refused(self) -> None:
         gone = "0123456789abcdef" * 2 + "01234567"
         self.assert_refused(
-            f"the review covers 01234567, but this clone does not have commit 01234567 and `git fetch origin {gone}` cannot get it, so the two changes cannot be compared.",
+            (
+                f"the review covers 01234567, but this clone does not have commit 01234567 "
+                f"and `git fetch origin {gone}` cannot get it, so the two changes cannot be "
+                f"compared."
+            ),
             self.runner(self.pull(comments=self.comments(decision(gone)))),
         )
 
@@ -481,21 +761,29 @@ class LinkedWorktreeTest(LandCase):
         self.assertFalse(self.tree.exists())
         self.assertEqual(git(self.work, "rev-parse", "HEAD"), merge)
         self.assertEqual(self.branches(self.work, "--all"), ["main", "origin", "origin/main"])
-        self.assertTrue(out.endswith(
-            f"The main checkout {self.work} is on main at {merge[:7]}.\n"
-            f"Removed the worktree {self.tree}. Run `cd {self.work}`.\n"
-            "Git-ignored paths that went with it: ignored.env.\n"
-            f"Deleted the local branch {BRANCH}.\n"
-        ))
+        self.assertTrue(
+            out.endswith(
+                f"The main checkout {self.work} is on main at {merge[:7]}.\n"
+                f"Removed the worktree {self.tree}. Run `cd {self.work}`.\n"
+                "Git-ignored paths that went with it: ignored.env.\n"
+                f"Deleted the local branch {BRANCH}.\n"
+            )
+        )
 
     def test_the_worktree_goes_under_the_path_that_git_registered(self) -> None:
-        # Under MSYS2 the registered path is C:/... and the top level of the checkout is /c/.... A trailing /. gives the
-        # same folder in another spelling on every system, so land must find it with samefile and pass that spelling on.
+        # Under MSYS2 the registered path is C:/... and the top level of the checkout is /c/.... A
+        # trailing /. gives the
+        # same folder in another spelling on every system, so land must find it with samefile and
+        # pass that spelling on.
         registered = f"{self.tree}{os.sep}."
         listed = [(str(self.work), "main"), (registered, BRANCH)]
         remove = GitHub.remove_worktree
-        with mock.patch.object(GitHub, "worktrees", return_value=listed), \
-                mock.patch.object(GitHub, "remove_worktree", autospec=True, side_effect=remove) as removal:
+        with (
+            mock.patch.object(GitHub, "worktrees", return_value=listed),
+            mock.patch.object(
+                GitHub, "remove_worktree", autospec=True, side_effect=remove
+            ) as removal,
+        ):
             code, out, err, _ = self.land()
         self.assertEqual((code, err), (0, ""))
         self.assertFalse(self.tree.exists())
@@ -507,19 +795,44 @@ class LinkedWorktreeTest(LandCase):
         before = git(self.work, "rev-parse", "HEAD")
         code, out, _, _ = self.land()
         self.assertEqual(code, 0)
-        self.assertIn(f"The main checkout {self.work} is on feat/other, so it was not moved. origin/main has the merge.\n", out)
-        self.assertEqual((git(self.work, "branch", "--show-current"), git(self.work, "rev-parse", "HEAD")), ("feat/other", before))
-        self.assertEqual(git(self.work, "rev-parse", "origin/main"), git(self.origin, "rev-parse", "main"))
+        self.assertIn(
+            (
+                f"The main checkout {self.work} is on feat/other, so it was not moved. "
+                f"origin/main has the merge.\n"
+            ),
+            out,
+        )
+        self.assertEqual(
+            (git(self.work, "branch", "--show-current"), git(self.work, "rev-parse", "HEAD")),
+            ("feat/other", before),
+        )
+        self.assertEqual(
+            git(self.work, "rev-parse", "origin/main"), git(self.origin, "rev-parse", "main")
+        )
         self.assertFalse(self.tree.exists())
 
     def test_a_main_checkout_with_commits_of_its_own_is_refused(self) -> None:
         commit(self.work, {"local.txt": "only here\n"}, "wip: not pushed")
-        self.assert_refused("the local branch main has 1 commit that the merge will not hold", branch="main")
+        self.assert_refused(
+            "the local branch main has 1 commit that the merge will not hold", branch="main"
+        )
 
     def test_a_worktree_whose_head_moved_after_the_merge_stays(self) -> None:
-        code, out, _, _ = self.land(self.merging(on_merge=lambda: git(self.tree, "commit", "-q", "--allow-empty", "-m", "fix: one more thing")))
+        code, out, _, _ = self.land(
+            self.merging(
+                on_merge=lambda: git(
+                    self.tree, "commit", "-q", "--allow-empty", "-m", "fix: one more thing"
+                )
+            )
+        )
         self.assertEqual(code, 0)
-        self.assertIn(f"Kept the worktree {self.tree} and the branch {BRANCH}: its HEAD moved after the merge.", out)
+        self.assertIn(
+            (
+                f"Kept the worktree {self.tree} and the branch {BRANCH}: its HEAD moved after "
+                f"the merge."
+            ),
+            out,
+        )
         self.assertEqual(git(self.tree, "log", "-1", "--format=%s"), "fix: one more thing")
 
     def test_a_git_config_that_hides_untracked_files_does_not_hide_them_from_land(self) -> None:
@@ -534,7 +847,13 @@ class LinkedWorktreeTest(LandCase):
         (self.tree / "notes.md").write_text("not committed\n")
         code, out, _, _ = self.land()
         self.assertEqual(code, 0)
-        self.assertIn(f"Kept the worktree {self.tree} and the branch {BRANCH}: it has changed or untracked files (notes.md).", out)
+        self.assertIn(
+            (
+                f"Kept the worktree {self.tree} and the branch {BRANCH}: it has changed or "
+                f"untracked files (notes.md)."
+            ),
+            out,
+        )
         self.assertEqual((self.tree / "notes.md").read_text(), "not committed\n")
         self.assertIn(BRANCH, self.branches(self.work))
 
@@ -556,14 +875,20 @@ class SubmoduleWorktreeTest(LandCase):
         os.chdir(self.tree)
 
     def test_a_worktree_with_a_clean_submodule_is_removed(self) -> None:
-        code, out, _, _ = self.land()
+        code, _out, _, _ = self.land()
         self.assertEqual(code, 0)
         self.assertFalse(self.tree.exists())
 
     def kept_for_the_submodule(self) -> None:
         code, out, _, _ = self.land()
         self.assertEqual(code, 0)
-        self.assertIn(f"Kept the worktree {self.tree} and the branch {BRANCH}: a submodule in it holds a commit, a branch or a stash that no remote has (", out)
+        self.assertIn(
+            (
+                f"Kept the worktree {self.tree} and the branch {BRANCH}: a submodule in it "
+                f"holds a commit, a branch or a stash that no remote has ("
+            ),
+            out,
+        )
         self.assertTrue((self.tree / "lib" / "lib.txt").exists())
 
     def test_a_submodule_branch_that_was_never_pushed_keeps_the_worktree(self) -> None:
@@ -602,8 +927,16 @@ class SubmoduleWorktreeTest(LandCase):
         (self.tree / "lib" / "untracked-in-submodule.txt").write_text("not committed\n")
         code, out, _, _ = self.land()
         self.assertEqual(code, 0)
-        self.assertIn(f"Kept the worktree {self.tree} and the branch {BRANCH}: it has changed or untracked files (lib).", out)
-        self.assertEqual((self.tree / "lib" / "untracked-in-submodule.txt").read_text(), "not committed\n")
+        self.assertIn(
+            (
+                f"Kept the worktree {self.tree} and the branch {BRANCH}: it has changed or "
+                f"untracked files (lib)."
+            ),
+            out,
+        )
+        self.assertEqual(
+            (self.tree / "lib" / "untracked-in-submodule.txt").read_text(), "not committed\n"
+        )
 
 
 class TwoChecksTest(LandCase):
@@ -646,7 +979,9 @@ class CheckMovesHeadTest(LandCase):
 
 class CheckChangesFileTest(LandCase):
     def base_files(self) -> dict[str, str]:
-        return {GATE: workflow(f"- `{sys.executable} -c \"open('app.txt', 'w').write('formatted')\"`\n")}
+        return {
+            GATE: workflow(f"- `{sys.executable} -c \"open('app.txt', 'w').write('formatted')\"`\n")
+        }
 
     def test_a_check_that_changes_a_tracked_file_stops_the_merge(self) -> None:
         code, _, err, runner = self.land()
@@ -657,13 +992,22 @@ class CheckChangesFileTest(LandCase):
 
 class EvidenceGateTest(LandCase):
     def base_files(self) -> dict[str, str]:
-        return {GATE: workflow(self.check("check-ran")) + "\n## Evidence paths\n\nVerify command: just verify\n\n- `app.txt`\n"}
+        return {
+            GATE: workflow(self.check("check-ran"))
+            + "\n## Evidence paths\n\nVerify command: just verify\n\n- `app.txt`\n"
+        }
 
     def test_a_pull_request_without_its_image_is_refused(self) -> None:
-        self.assert_refused("it changes 1 evidence path (app.txt), and its body has no `## Verification` section with an image. Make the screenshots with just verify.")
+        self.assert_refused(
+            "it changes 1 evidence path (app.txt), and its body has no `## Verification` "
+            "section with an image. Make the screenshots with just verify."
+        )
 
     def test_a_pull_request_with_its_image_lands(self) -> None:
-        body = "Closes #227\n\n## Verification\n\n![app](https://github.com/julian-perge/urchin/blob/abc/pr-326/app.png?raw=true)\n"
+        body = (
+            "Closes #227\n\n## "
+            "Verification\n\n![app](https://github.com/julian-perge/urchin/blob/abc/pr-326/app.png?raw=true)\n"
+        )
         code, _, _, runner = self.land(self.merging(self.pull(body=body)))
         self.assertEqual(code, 0)
         self.assertTrue(self.merged(runner))
@@ -685,7 +1029,9 @@ class GateFromBaseTest(LandCase):
         files = {"totalCount": 2, "nodes": [{"path": "app.txt"}, {"path": GATE}]}
         code, _, err, _ = self.land(self.merging(self.pull(files=files)))
         self.assertEqual(code, 0)
-        self.assertEqual(err, f"Note: this pull request changes {GATE}. The gate comes from main.\n")
+        self.assertEqual(
+            err, f"Note: this pull request changes {GATE}. The gate comes from main.\n"
+        )
         self.assertTrue(self.marker.exists())
         self.assertFalse((self.folder / "weaker-check-ran").exists())
 
@@ -700,7 +1046,9 @@ class NoGateOnBaseTest(LandCase):
     def test_the_first_pull_request_of_a_repo_is_judged_by_its_own_file(self) -> None:
         code, _, err, _ = self.land()
         self.assertEqual(code, 0)
-        self.assertEqual(err, f"Note: main has no {GATE} yet, so the gate comes from this checkout.\n")
+        self.assertEqual(
+            err, f"Note: main has no {GATE} yet, so the gate comes from this checkout.\n"
+        )
         self.assertTrue(self.marker.exists())
 
 
@@ -714,7 +1062,13 @@ class NoChecksOnBaseTest(LandCase):
     def test_the_setup_that_adds_the_first_checks_is_judged_by_its_own_file(self) -> None:
         code, _, err, _ = self.land()
         self.assertEqual(code, 0)
-        self.assertEqual(err, f"Note: the {GATE} of main has no `## Checks` yet, so the gate comes from this checkout.\n")
+        self.assertEqual(
+            err,
+            (
+                f"Note: the {GATE} of main has no `## Checks` yet, so the gate comes from "
+                f"this checkout.\n"
+            ),
+        )
         self.assertTrue(self.marker.exists())
 
 
@@ -764,7 +1118,10 @@ REVIEW_FILE = "docs/reviews/feat-local-land.md"
 
 
 class LocalLandCase(unittest.TestCase):
-    """Runs `decide --local` and `land --local` with real git in a repo with no remote. Every gh call would fail the test."""
+    """Runs `decide --local` and `land --local` with real git in a repo with no remote.
+
+    Every gh call would fail the test.
+    """
 
     name = "repo"
     check = LandCase.check
@@ -779,10 +1136,14 @@ class LocalLandCase(unittest.TestCase):
         self.marker = self.folder / "check-ran"
         self.repo = self.folder / self.name
         git(self.folder, "init", "-q", "-b", "main", str(self.repo))
-        commit(self.repo, {**self.base_files(), "app.txt": "one\n", ".gitignore": "ignored.env\n"}, "first")
+        commit(
+            self.repo,
+            {**self.base_files(), "app.txt": "one\n", ".gitignore": "ignored.env\n"},
+            "first",
+        )
         git(self.repo, "switch", "-q", "-c", LOCAL)
         self.reviewed = commit(self.repo, {"app.txt": "two\n"}, "feat: the app")
-        self.addCleanup(os.chdir, os.getcwd())
+        self.addCleanup(os.chdir, str(Path.cwd()))
         os.chdir(self.repo)
 
     def base_files(self) -> dict[str, str]:
@@ -791,7 +1152,11 @@ class LocalLandCase(unittest.TestCase):
     def cli(self, argv: list[str], stdin: str = "") -> tuple[int, str, str, RealGit]:
         runner = RealGit()
         out, err = io.StringIO(), io.StringIO()
-        with mock.patch("sys.stdin", io.StringIO(stdin)), redirect_stdout(out), redirect_stderr(err):
+        with (
+            mock.patch("sys.stdin", io.StringIO(stdin)),
+            redirect_stdout(out),
+            redirect_stderr(err),
+        ):
             code = cli.main(argv, runner)
         self.assertFalse([call for call in runner.calls if "fetch" in call or "push" in call])
         return code, out.getvalue(), err.getvalue(), runner
@@ -815,7 +1180,10 @@ class LocalLandCase(unittest.TestCase):
         self.assertIn(reason, err)
         self.assertFalse(self.marker.exists())
         self.assertEqual(git(self.repo, "branch", "--show-current"), branch)
-        self.assertEqual(git(self.repo, "for-each-ref", "--format=%(refname) %(objectname)", "refs/heads"), branches)
+        self.assertEqual(
+            git(self.repo, "for-each-ref", "--format=%(refname) %(objectname)", "refs/heads"),
+            branches,
+        )
         return err
 
 
@@ -831,16 +1199,25 @@ def add_origin(case: LocalLandCase) -> None:
 class DecideLocalTest(LocalLandCase):
     def test_it_writes_and_commits_only_the_review_file(self) -> None:
         (self.repo / "notes.md").write_text("untracked\n")
-        code, out, err, runner = self.decide("--reviewer", REVIEWER, stdin="### Decisions from the review of feat/local-land\n\n- No findings.\n")
+        code, out, err, runner = self.decide(
+            "--reviewer",
+            REVIEWER,
+            stdin="### Decisions from the review of feat/local-land\n\n- No findings.\n",
+        )
         self.assertEqual((code, err), (0, ""))
         head = git(self.repo, "rev-parse", "HEAD")
         self.assertEqual(out, f"{REVIEW_FILE}\n{head}\n")
         self.assertEqual(git(self.repo, "rev-parse", "HEAD~1"), self.reviewed)
-        self.assertEqual(git(self.repo, "log", "-1", "--format=%s"), "docs: record the review of feat/local-land")
+        self.assertEqual(
+            git(self.repo, "log", "-1", "--format=%s"), "docs: record the review of feat/local-land"
+        )
         self.assertEqual(git(self.repo, "show", "--name-only", "--format=", "HEAD"), REVIEW_FILE)
         self.assertEqual(
             git(self.repo, "show", f"HEAD:{REVIEW_FILE}") + "\n",
-            f"### Decisions from the review of {LOCAL}\n\nReviewed head: {self.reviewed}\nReviewer: {REVIEWER}\n\n- No findings.\n",
+            (
+                f"### Decisions from the review of {LOCAL}\n\nReviewed head: "
+                f"{self.reviewed}\nReviewer: {REVIEWER}\n\n- No findings.\n"
+            ),
         )
         self.assertEqual(git(self.repo, "status", "--porcelain"), "?? notes.md")
         self.assertEqual(runner.gh_calls(), [])
@@ -868,7 +1245,10 @@ class DecideLocalTest(LocalLandCase):
         self.assert_not_written("stdin was empty", "--reviewer", REVIEWER, stdin=" \n\n")
 
     def test_another_stage_or_an_issue_number_is_a_usage_error(self) -> None:
-        for argv in (["decide", "--from", "build", "--local"], ["decide", "215", "--from", "review", "--local", "--reviewer", REVIEWER]):
+        for argv in (
+            ["decide", "--from", "build", "--local"],
+            ["decide", "215", "--from", "review", "--local", "--reviewer", REVIEWER],
+        ):
             with self.subTest(argv=argv):
                 code, _, _, runner = self.cli(argv, "- a\n")
                 self.assertEqual(code, 2)
@@ -883,16 +1263,28 @@ class LandLocalTest(LocalLandCase):
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(self.marker.read_text(), str(self.repo))
         self.assertEqual(git(self.repo, "branch", "--show-current"), "main")
-        self.assertEqual(git(self.repo, "rev-parse", "HEAD^1", "HEAD^2").split(), [main_before, tip])
+        self.assertEqual(
+            git(self.repo, "rev-parse", "HEAD^1", "HEAD^2").split(), [main_before, tip]
+        )
         self.assertEqual(git(self.repo, "branch", "--format=%(refname:short)"), "main")
         self.assertEqual(git(self.repo, "status", "--porcelain"), "")
-        self.assertTrue(out.endswith(f"Landed {LOCAL} into main at {git(self.repo, 'rev-parse', '--short', 'HEAD')}.\nThis checkout is on main.\nDeleted the local branch {LOCAL}.\n"), out)
+        self.assertTrue(
+            out.endswith(
+                f"Landed {LOCAL} into main at "
+                f"{git(self.repo, 'rev-parse', '--short', 'HEAD')}.\nThis checkout is on "
+                f"main.\nDeleted the local branch {LOCAL}.\n"
+            ),
+            out,
+        )
         self.assertEqual(runner.gh_calls(), [])
 
     def test_the_base_branch_is_refused(self) -> None:
         self.record()
         git(self.repo, "switch", "-q", "main")
-        self.assert_refused("- this checkout is on the base branch main. Switch to the branch to land.", branch="main")
+        self.assert_refused(
+            "- this checkout is on the base branch main. Switch to the branch to land.",
+            branch="main",
+        )
 
     def test_a_changed_tracked_file_is_refused(self) -> None:
         self.record()
@@ -904,26 +1296,48 @@ class LandLocalTest(LocalLandCase):
         git(self.repo, "switch", "-q", "main")
         commit(self.repo, {"other.txt": "x\n"}, "feat: another change")
         git(self.repo, "switch", "-q", LOCAL)
-        self.assert_refused("- the branch is 1 commit behind main, so the checks would not test the merged code.")
+        self.assert_refused(
+            "- the branch is 1 commit behind main, so the checks would not test the merged code."
+        )
 
     def test_a_base_branch_that_another_worktree_holds_is_refused(self) -> None:
         self.record()
         git(self.repo, "worktree", "add", "-q", str(self.folder / "base-tree"), "main")
-        self.assert_refused(f"- the base branch main is checked out in the worktree {self.folder / 'base-tree'}, so this checkout cannot switch to it for the merge.")
+        self.assert_refused(
+            f"- the base branch main is checked out in the worktree "
+            f"{self.folder / 'base-tree'}, so this checkout cannot switch to it for the "
+            f"merge."
+        )
 
     def test_no_review_file_is_refused(self) -> None:
-        self.assert_refused(f"- this branch has no review file {REVIEW_FILE}. A reviewer that did not write the code records it with `agent-skills decide --from review --local --reviewer <text>`.")
+        self.assert_refused(
+            f"- this branch has no review file {REVIEW_FILE}. A reviewer that did not "
+            f"write the code records it with `agent-skills decide --from review --local "
+            f"--reviewer <text>`."
+        )
 
     def test_a_review_file_without_its_two_lines_is_refused(self) -> None:
-        for text, missing in ((f"Reviewer: {REVIEWER}\n", "no `Reviewed head:` line"), (f"Reviewed head: {self.reviewed}\n", "no `Reviewer:` line")):
+        for text, missing in (
+            (f"Reviewer: {REVIEWER}\n", "no `Reviewed head:` line"),
+            (f"Reviewed head: {self.reviewed}\n", "no `Reviewer:` line"),
+        ):
             with self.subTest(missing=missing):
-                commit(self.repo, {REVIEW_FILE: f"### Decisions from the review of {LOCAL}\n\n{text}\n- a\n"}, "docs: a review by hand")
-                self.assert_refused(f"- {REVIEW_FILE} has {missing}. The reviewer records the review again with")
+                commit(
+                    self.repo,
+                    {REVIEW_FILE: f"### Decisions from the review of {LOCAL}\n\n{text}\n- a\n"},
+                    "docs: a review by hand",
+                )
+                self.assert_refused(
+                    f"- {REVIEW_FILE} has {missing}. The reviewer records the review again with"
+                )
 
     def test_a_code_change_after_the_review_is_refused(self) -> None:
         self.record()
         head = commit(self.repo, {"app.txt": "three\n"}, "feat: one more thing")
-        self.assert_refused(f"- the review covers {self.reviewed[:8]}, but HEAD is {head[:8]} and the change of the branch differs. Review the branch again")
+        self.assert_refused(
+            f"- the review covers {self.reviewed[:8]}, but HEAD is {head[:8]} and the "
+            f"change of the branch differs. Review the branch again"
+        )
 
     def test_a_rebase_onto_a_newer_base_keeps_the_review(self) -> None:
         self.record()
@@ -934,7 +1348,14 @@ class LandLocalTest(LocalLandCase):
         head = git(self.repo, "rev-parse", "HEAD")
         code, _, err, _ = self.land()
         self.assertEqual(code, 0, err)
-        self.assertEqual(err, f"Note: the review covers {self.reviewed[:8]} and HEAD is {head[:8]}, but the change of the branch has the same patch-id at both, so the review still counts.\n")
+        self.assertEqual(
+            err,
+            (
+                f"Note: the review covers {self.reviewed[:8]} and HEAD is {head[:8]}, but the "
+                f"change of the branch has the same patch-id at both, so the review still "
+                f"counts.\n"
+            ),
+        )
         self.assertEqual(git(self.repo, "rev-parse", "HEAD^2"), head)
 
     def test_a_merge_of_the_base_branch_that_drops_its_change_is_refused(self) -> None:
@@ -944,7 +1365,10 @@ class LandLocalTest(LocalLandCase):
         git(self.repo, "switch", "-q", LOCAL)
         git(self.repo, "merge", "-q", "-s", "ours", "--no-edit", "main")
         head = git(self.repo, "rev-parse", "HEAD")
-        self.assert_refused(f"- the review covers {self.reviewed[:8]}, but HEAD is {head[:8]} and the change of the branch differs.")
+        self.assert_refused(
+            f"- the review covers {self.reviewed[:8]}, but HEAD is {head[:8]} and the "
+            f"change of the branch differs."
+        )
 
     def test_a_branch_whose_upstream_lacks_the_merge_is_still_deleted(self) -> None:
         add_origin(self)
@@ -960,7 +1384,13 @@ class LandLocalTest(LocalLandCase):
         git(self.repo, "remote", "add", "origin", URL)
         code, out, err, _ = self.land()
         self.assertEqual((code, out), (1, ""))
-        self.assertEqual(err, f"Not landed: origin points at GitHub ({URL}). Push the branch, open a pull request and run `agent-skills land <pr>`.\n")
+        self.assertEqual(
+            err,
+            (
+                f"Not landed: origin points at GitHub ({URL}). Push the branch, open a pull "
+                f"request and run `agent-skills land <pr>`.\n"
+            ),
+        )
         self.assertFalse(self.marker.exists())
         self.assertEqual(git(self.repo, "branch", "--show-current"), LOCAL)
 
@@ -1000,7 +1430,10 @@ class LocalFailingCheckTest(LocalLandCase):
         code, _, err, _ = self.land()
         self.assertEqual(code, 1)
         self.assertIn(f"exited 4 on {LOCAL}.", err)
-        self.assertEqual((git(self.repo, "branch", "--show-current"), git(self.repo, "rev-parse", "main")), (LOCAL, main_before))
+        self.assertEqual(
+            (git(self.repo, "branch", "--show-current"), git(self.repo, "rev-parse", "main")),
+            (LOCAL, main_before),
+        )
 
 
 class LocalConflictTest(LocalLandCase):
@@ -1011,20 +1444,23 @@ class LocalConflictTest(LocalLandCase):
             "import pathlib, subprocess\n"
             f"subprocess.run(['git', 'worktree', 'add', '-q', {str(side)!r}, 'main'], check=True)\n"
             f"pathlib.Path({str(side)!r}, 'app.txt').write_text('conflict\\n')\n"
-            f"subprocess.run(['git', '-C', {str(side)!r}, 'commit', '-q', '-am', 'feat: a change on main'], check=True)\n"
+            f"subprocess.run(['git', '-C', {str(side)!r}, 'commit', '-q', '-am', 'feat: a "
+            f"change on main'], check=True)\n"
             f"subprocess.run(['git', 'worktree', 'remove', {str(side)!r}], check=True)\n"
         )
         return {GATE: workflow(f"- `{sys.executable} {script}`\n")}
 
     def test_a_conflict_aborts_the_merge_and_goes_back_to_the_branch(self) -> None:
         tip = self.record()
-        code, out, err, _ = self.land()
+        code, _out, err, _ = self.land()
         self.assertEqual(code, 1, err)
         self.assertIn(f"Not landed: {LOCAL}\n- `git merge --no-ff {LOCAL}` into main failed (", err)
         self.assertIn("The merge is aborted and main is as it was.", err)
         self.assertEqual(git(self.repo, "branch", "--show-current"), LOCAL)
         self.assertEqual(git(self.repo, "rev-parse", "HEAD"), tip)
-        self.assertEqual(git(self.repo, "log", "-1", "--format=%s", "main"), "feat: a change on main")
+        self.assertEqual(
+            git(self.repo, "log", "-1", "--format=%s", "main"), "feat: a change on main"
+        )
         self.assertEqual(git(self.repo, "status", "--porcelain"), "")
         self.assertFalse((self.repo / ".git" / "MERGE_HEAD").exists())
 
@@ -1044,16 +1480,24 @@ class LocalWorktreeTest(LocalLandCase):
         self.assertFalse(self.tree.exists())
         self.assertEqual(git(self.repo, "branch", "--format=%(refname:short)"), "main")
         self.assertEqual(git(self.repo, "log", "-1", "--format=%s"), f"Merge branch '{LOCAL}'")
-        self.assertTrue(out.endswith(f"The main checkout {self.repo} is on main.\nRemoved the worktree {self.tree}. Run `cd {self.repo}`.\nDeleted the local branch {LOCAL}.\n"), out)
+        self.assertTrue(
+            out.endswith(
+                f"The main checkout {self.repo} is on main.\nRemoved the worktree "
+                f"{self.tree}. Run `cd {self.repo}`.\nDeleted the local branch {LOCAL}.\n"
+            ),
+            out,
+        )
 
     def test_a_main_checkout_on_another_branch_merges_in_the_worktree(self) -> None:
         git(self.repo, "switch", "-q", "-c", "feat/other")
         self.record()
-        code, out, err, _ = self.land()
+        code, _out, err, _ = self.land()
         self.assertEqual((code, err), (0, ""))
         self.assertFalse(self.tree.exists())
         self.assertEqual(git(self.repo, "branch", "--show-current"), "feat/other")
-        self.assertEqual(git(self.repo, "log", "-1", "--format=%s", "main"), f"Merge branch '{LOCAL}'")
+        self.assertEqual(
+            git(self.repo, "log", "-1", "--format=%s", "main"), f"Merge branch '{LOCAL}'"
+        )
         self.assertNotIn(LOCAL, git(self.repo, "branch", "--format=%(refname:short)").split())
 
     def test_a_worktree_branch_whose_upstream_lacks_the_merge_goes_with_its_worktree(self) -> None:
@@ -1061,11 +1505,13 @@ class LocalWorktreeTest(LocalLandCase):
         add_origin(self)
         git(self.tree, "branch", "-q", "-u", "origin/main")
         self.record()
-        code, out, err, _ = self.land()
+        code, _out, err, _ = self.land()
         self.assertEqual((code, err), (0, ""))
         self.assertFalse(self.tree.exists())
         self.assertNotIn(LOCAL, git(self.repo, "branch", "--format=%(refname:short)").split())
-        self.assertEqual(git(self.repo, "log", "-1", "--format=%s", "main"), f"Merge branch '{LOCAL}'")
+        self.assertEqual(
+            git(self.repo, "log", "-1", "--format=%s", "main"), f"Merge branch '{LOCAL}'"
+        )
 
     def test_untracked_files_that_block_the_merge_are_named(self) -> None:
         commit(self.tree, {"new.txt": "from the branch\n"}, "feat: a new file")
@@ -1074,7 +1520,13 @@ class LocalWorktreeTest(LocalLandCase):
         main_before = git(self.repo, "rev-parse", "main")
         code, out, err, _ = self.land()
         self.assertEqual((code, out.count("Landed")), (1, 0), err)
-        self.assertIn(f"- untracked files in {self.repo} (new.txt) block the merge of {LOCAL} into main. The merge is aborted and main is as it was. Move or remove them", err)
+        self.assertIn(
+            (
+                f"- untracked files in {self.repo} (new.txt) block the merge of {LOCAL} into "
+                f"main. The merge is aborted and main is as it was. Move or remove them"
+            ),
+            err,
+        )
         self.assertNotIn("fix the conflicts", err)
         self.assertEqual(git(self.repo, "rev-parse", "main"), main_before)
         self.assertTrue(self.tree.exists())
@@ -1084,8 +1536,16 @@ class LocalWorktreeTest(LocalLandCase):
         (self.tree / "notes.md").write_text("not committed\n")
         code, out, _, _ = self.land()
         self.assertEqual(code, 0)
-        self.assertIn(f"Kept the worktree {self.tree} and the branch {LOCAL}: it has changed or untracked files (notes.md).", out)
-        self.assertEqual(git(self.repo, "log", "-1", "--format=%s", "main"), f"Merge branch '{LOCAL}'")
+        self.assertIn(
+            (
+                f"Kept the worktree {self.tree} and the branch {LOCAL}: it has changed or "
+                f"untracked files (notes.md)."
+            ),
+            out,
+        )
+        self.assertEqual(
+            git(self.repo, "log", "-1", "--format=%s", "main"), f"Merge branch '{LOCAL}'"
+        )
 
 
 if __name__ == "__main__":

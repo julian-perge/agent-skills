@@ -1,6 +1,9 @@
 STAGES = ("idea", "design", "spec", "plan", "build", "bug", "review")
 COMMAND_NAMES = {"idea-refine": "idea", "interview-me": "design", "test": "bug"}
-RULES_NOTE = "These are all the rules of docs/agents/workflow.md that this stage needs. Do not read that file."
+RULES_NOTE = (
+    "These are all the rules of docs/agents/workflow.md that this stage needs. Do not read "
+    "that file."
+)
 
 # A heading that is not in this table goes to every stage, so that owner text is never dropped.
 SECTION_STAGES = {
@@ -46,7 +49,10 @@ def section_key(section: str) -> str | None:
 
 
 def stage_rules(intro: str) -> str:
-    """Drops the title line and the first paragraph, which tells the agent to read the whole file."""
+    """Drops the title line and the first paragraph.
+
+    The first paragraph tells the agent to read the whole file.
+    """
     lines = [line for line in intro.splitlines(keepends=True) if not line.startswith("# ")]
     start = 0
     for wanted_blank in (True, False, True):
@@ -61,9 +67,9 @@ def stage_sections(text: str, stage: str) -> list[str]:
     for section in sections(text):
         key = section_key(section)
         if key is None:
-            section = stage_rules(section)
-            if section:
-                kept.append(section)
+            rules = stage_rules(section)
+            if rules:
+                kept.append(rules)
         elif stage in SECTION_STAGES.get(key, STAGES):
             kept.append(section)
     return kept
