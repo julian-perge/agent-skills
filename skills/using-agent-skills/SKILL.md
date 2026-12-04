@@ -21,14 +21,10 @@ Task arrives
     ├── New project/feature/change? ──→ spec-driven-development
     ├── Have a spec, need tasks? ──────→ planning-and-task-breakdown
     ├── Implementing code? ────────────→ incremental-implementation
-    │   ├── UI work? ─────────────────→ frontend-ui-engineering
-    │   └── Stakes high / unfamiliar code? ──→ doubt-driven-development
     ├── Writing/running tests? ────────→ test-driven-development
-    │   └── Browser-based? ───────────→ browser-testing-with-devtools
-    ├── Something broke? ──────────────→ debugging-and-error-recovery
+    ├── Something broke? ──────────────→ test-driven-development (failing test first)
     ├── Reviewing code? ───────────────→ code-review-and-quality
     │   ├── Too complex? ─────────────→ /simplify (built into Claude Code)
-    │   └── Security concerns? ───────→ security-and-hardening
     └── Writing docs/ADRs? ───────────→ documentation-and-adrs
 ```
 
@@ -138,14 +134,13 @@ For a complete feature, the typical skill sequence is:
 3.  spec-driven-development     → Define what we're building
 4.  planning-and-task-breakdown → Break into verifiable chunks
 5.  incremental-implementation  → Build slice by slice
-6.  doubt-driven-development    → Cross-examine non-trivial decisions in-flight
-7.  test-driven-development     → Prove each slice works
-8.  code-review-and-quality     → Review before merge
-9.  /simplify                   → Reduce unnecessary complexity while preserving behavior
-10. documentation-and-adrs      → Document decisions
+6.  test-driven-development     → Prove each slice works
+7.  code-review-and-quality     → Review before merge
+8.  /simplify                   → Reduce unnecessary complexity while preserving behavior
+9.  documentation-and-adrs      → Document decisions
 ```
 
-Not every task needs every skill. A bug fix might only need: `debugging-and-error-recovery` → `test-driven-development` → `code-review-and-quality`.
+Not every task needs every skill. A bug fix might only need: `test-driven-development` → `code-review-and-quality`.
 
 ## Quick Reference
 
@@ -156,12 +151,7 @@ Not every task needs every skill. A bug fix might only need: `debugging-and-erro
 | Define | spec-driven-development | Requirements and acceptance criteria before code |
 | Plan | planning-and-task-breakdown | Decompose into small, verifiable tasks |
 | Build | incremental-implementation | Thin vertical slices, test each before expanding |
-| Build | doubt-driven-development | Adversarial fresh-context review of every non-trivial decision |
-| Build | frontend-ui-engineering | Production-quality UI with accessibility |
 | Verify | test-driven-development | Failing test first, then make it pass |
-| Verify | browser-testing-with-devtools | Chrome DevTools MCP for runtime verification |
-| Verify | debugging-and-error-recovery | Reproduce → localize → fix → guard |
 | Review | code-review-and-quality | Five-axis review with quality gates |
 | Review | /simplify (built into Claude Code) | Preserve behavior while reducing unnecessary complexity |
-| Review | security-and-hardening | OWASP prevention, input validation, least privilege |
 | Ship | documentation-and-adrs | Document the why, not just the what |

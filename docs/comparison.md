@@ -18,7 +18,7 @@ People often ask how **agent-skills** relates to another "skills for coding agen
 |---|---|---|
 | **Core idea** | Encode the full senior-engineering lifecycle as skills | A complete development *methodology* built on composable skills |
 | **Organizing principle** | SDLC **phases** (Define to Ship) behind a meta-skill router | A single disciplined loop: brainstorm, plan, execute, review |
-| **Catalog size** | 17 skills spanning the whole lifecycle | ~14 skills, deep on the inner build loop |
+| **Catalog size** | 11 skills spanning the whole lifecycle | ~14 skills, deep on the inner build loop |
 | **Lifecycle coverage** | Broad: idea refinement, API and UI design, security, performance, CI/CD, observability, deprecation, ADRs, launch | Deep but narrow: TDD, debugging, planning, review, skill authoring |
 | **Entry points** | Slash commands mapped 1:1 to phases (`/spec` `/plan` `/build` `/test` `/review`), with a `/build auto` full-plan mode | Skill-chained pipeline (`brainstorming`, `writing-plans`, `subagent-driven-development`) |
 | **Distinctive mechanisms** | Anti-rationalization tables and Red Flags in every skill; a fresh-context **reviewer persona** that `/build` and `/review` start, and `agent-skills land` as the merge gate; reference checklists; a **three-tier eval framework** in CI | Subagent-driven development with a task reviewer (spec + quality) and a fix loop; git-worktree isolation; skills-that-write-skills, pressure-tested |

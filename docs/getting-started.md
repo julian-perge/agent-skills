@@ -79,15 +79,15 @@ For comprehensive coverage, load skills by phase:
 ```
 Starting a project:  spec-driven-development → planning-and-task-breakdown
 During development:  incremental-implementation + test-driven-development
-Before merge:        code-review-and-quality + security-and-hardening
+Before merge:        code-review-and-quality
 ```
 
 ### Context-Aware Loading
 
 Don't load all skills at once — it wastes context. Load skills relevant to the current task:
 
-- Working on UI? Load `frontend-ui-engineering`
-- Debugging? Load `debugging-and-error-recovery`
+- Fixing a bug? Load `test-driven-development`
+- Reviewing a change? Load `code-review-and-quality`
 
 ## Skill Anatomy
 
@@ -143,10 +143,10 @@ The `references/` directory contains supplementary checklists:
 |-----------|----------|
 | `testing-patterns.md` | test-driven-development |
 | `performance-checklist.md` | code-review-and-quality |
-| `security-checklist.md` | security-and-hardening |
-| `accessibility-checklist.md` | frontend-ui-engineering |
+| `security-checklist.md` | code-review-and-quality |
+| `accessibility-checklist.md` | UI work |
 | `definition-of-done.md` | all skills / every change |
-| `orchestration-patterns.md` | doubt-driven-development |
+| `orchestration-patterns.md` | slash commands and personas |
 
 Load a reference when you need detailed patterns beyond what the skill covers.
 

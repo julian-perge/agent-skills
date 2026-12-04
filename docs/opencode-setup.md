@@ -115,9 +115,8 @@ Map the user's intent to the matching skill automatically:
 
 - Feature / new functionality → `spec-driven-development`, then `incremental-implementation` and `test-driven-development`
 - Planning / breakdown → `planning-and-task-breakdown`
-- Bug / failure / unexpected behavior → `debugging-and-error-recovery`
+- Bug / failure / unexpected behavior → `test-driven-development`, starting with a failing test that reproduces it
 - Code review → `code-review-and-quality`
-- UI work → `frontend-ui-engineering`
 
 ## Execution Model
 
@@ -156,7 +155,7 @@ Examples:
 
 - "build a feature" → `incremental-implementation` + `test-driven-development`
 - "design a system" → `spec-driven-development`
-- "fix a bug" → `debugging-and-error-recovery`
+- "fix a bug" → `test-driven-development`
 - "review this code" → `code-review-and-quality`
 
 ### 3. Lifecycle Mapping (Implicit Commands)
@@ -166,7 +165,7 @@ OpenCode does not require slash commands, but if you prefer them see the next se
 - DEFINE → `spec-driven-development`
 - PLAN → `planning-and-task-breakdown`
 - BUILD → `incremental-implementation` + `test-driven-development`
-- VERIFY → `debugging-and-error-recovery`
+- VERIFY → `test-driven-development`
 - REVIEW → `code-review-and-quality`
 
 ### Copy the optional slash commands
@@ -215,8 +214,8 @@ This endpoint is returning 500 errors
 ```
 
 Agent behavior:
-- Invokes `debugging-and-error-recovery`
-- Reproduces → localizes → fixes → adds guards
+- Invokes `test-driven-development`
+- Writes a failing test that reproduces the error → fixes it → keeps the test
 
 ### Example 3: Code Review
 

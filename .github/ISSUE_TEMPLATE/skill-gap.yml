@@ -16,22 +16,17 @@ body:
       description: Which skill did not work as expected?
       options:
         - api-and-interface-design
-        - browser-testing-with-devtools
         - ci-cd-and-automation
         - code-review-and-quality
         - context-engineering
-        - debugging-and-error-recovery
         - deprecation-and-migration
         - documentation-and-adrs
-        - doubt-driven-development
-        - frontend-ui-engineering
         - git-workflow-and-versioning
         - idea-refine
         - incremental-implementation
         - interview-me
         - observability-and-instrumentation
         - planning-and-task-breakdown
-        - security-and-hardening
         - source-driven-development
         - spec-driven-development
         - test-driven-development

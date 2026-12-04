@@ -29,12 +29,10 @@
     ],
     "negative": [
       {
-        "prompt": "Find the root cause of the memory leak in the worker",
-        "owner": "debugging-and-error-recovery"
+        "prompt": "Find the root cause of the memory leak in the worker"
       },
       {
-        "prompt": "Harden the login endpoint against brute force attacks",
-        "owner": "security-and-hardening"
+        "prompt": "Harden the login endpoint against brute force attacks"
       }
     ]
   },

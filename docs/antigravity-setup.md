@@ -88,7 +88,7 @@ Antigravity CLI automatically discovers the `SKILL.md` files located in the `ski
 For example, when you ask the agent to:
 - **Design a new system** &rarr; It will suggest/activate `spec-driven-development`.
 - **Implement a feature** &rarr; It will activate `incremental-implementation` and `test-driven-development`.
-- **Fix a bug** &rarr; It will activate `debugging-and-error-recovery`.
+- **Fix a bug** &rarr; It will activate `test-driven-development`.
 
 ### 2. Specialized Agent Personas
 The plugin registers reusable subagent definitions from the `agents/` directory:
