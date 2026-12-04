@@ -315,4 +315,3 @@ The skill was applied correctly when:
 - `code-review-and-quality` — how to review; this skill decides what the review enforces
 - `test-driven-development` — the suite that coverage and mutation constraints measure
 - `security-and-hardening` — what the security dimension should contain
-- `performance-optimization` — where the performance numbers come from

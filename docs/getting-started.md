@@ -148,7 +148,7 @@ The `references/` directory contains supplementary checklists:
 | Reference | Use With |
 |-----------|----------|
 | `testing-patterns.md` | test-driven-development |
-| `performance-checklist.md` | performance-optimization |
+| `performance-checklist.md` | code-review-and-quality |
 | `security-checklist.md` | security-and-hardening |
 | `accessibility-checklist.md` | frontend-ui-engineering |
 | `definition-of-done.md` | all skills / every change |

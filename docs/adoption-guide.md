@@ -57,12 +57,11 @@ Run the lifecycle in order for the project's first real feature:
 | ----------------------------------- | ------------------------------------------------------------- |
 | First UI work                       | `frontend-ui-engineering` (+ `browser-testing-with-devtools`) |
 | First production deploy             | `shipping-and-launch`    |
-| Performance requirements appear     | `performance-optimization`                                    |
 
 ### Greenfield anti-patterns
 
 - **Skipping `/spec` because "it's just a prototype."** Prototypes become products. The spec is the cheapest artifact you'll ever write for this codebase.
-- **Loading all 18 skills into every session.** It wastes context and dilutes the ones that matter. Load by phase; let the host's native router or `using-agent-skills` route, but not both.
+- **Loading all 17 skills into every session.** It wastes context and dilutes the ones that matter. Load by phase; let the host's native router or `using-agent-skills` route, but not both.
 - **Deferring observability until "there's something to observe."** Instrument as you build, retrofitting structured logging is a Path B problem you're choosing to create.
 
 ---
@@ -93,10 +92,6 @@ Goal: two-speed adoption, legacy code stays under the Phase 1–2 regime; **new 
 
 - New feature in the old codebase? `/spec → /plan → /build → /review`. The spec's boundaries section is where you declare what legacy surface the feature may and may not touch.
 - **`security-and-hardening` as an audit, then a gate.** Run it once across the existing attack surface (auth, input handling, dependencies, the dependency audit alone usually pays for the exercise), file what you find, then enforce it on new changes.
-
-### Phase 4 | Pay down, deprecate, observe
-
-- **`performance-optimization`** when regressions matter, its measure-first rule prevents the classic legacy trap of optimizing code that was never the bottleneck.
 
 ### Brownfield anti-patterns
 

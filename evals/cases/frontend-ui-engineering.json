@@ -25,8 +25,7 @@
     ],
     "negative": [
       {
-        "prompt": "Optimize the slow database indexes",
-        "owner": "performance-optimization"
+        "prompt": "Optimize the slow database indexes"
       },
       {
         "prompt": "Tag and publish the release"
