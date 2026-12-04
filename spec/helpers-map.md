@@ -43,7 +43,8 @@ Every module spec inherits this section and states only its differences.
 
 ### Tech stack
 
-- Python 3.11 or later, standard library only. Every script starts with `#!/usr/bin/env python3` and a PEP 723 block with `dependencies = []`, so `python3` and `uv run` both work.
+- Python 3.11 or later, run through uv, so that every host runs one uv-managed CPython and not the first `python3` on PATH. `bin/agent-skills` starts with `#!/usr/bin/env -S uv run --script` and a PEP 723 block. `pyproject.toml` describes the `scripts/agent_skills` package for the tests. uv must be on PATH on every host.
+- A third-party dependency is allowed when it removes code that the repo would keep by hand. Add it to both the PEP 723 block of `bin/agent-skills` and `pyproject.toml`. PyGithub and GitPython do not replace `github.py`: PyGithub needs a token and has no GraphQL client for the sub-issue and review-thread queries, and GitPython runs the `git` binary for most work, with the same path forms and weak worktree support.
 - `gh` 2.94 or later (sub-issue support) and `git`.
 - The fork's existing Node validators stay as they are.
 
@@ -52,7 +53,7 @@ Every module spec inherits this section and states only its differences.
 Run from `~/code/agent-skills`:
 
 ```
-Unit tests:      PYTHONPATH=scripts python3 -m unittest discover -s scripts/agent_skills/tests
+Unit tests:      uv run python -m unittest discover -s scripts/agent_skills/tests
 Fork checks:     node scripts/validate-skills.js && node scripts/validate-commands.js && node scripts/validate-reference-links.js && node scripts/validate-artifact-paths.js && node scripts/run-evals.js --min-rank1 95
 Plugin check:    claude plugin validate .
 CLI smoke check: bin/agent-skills --help
@@ -89,4 +90,4 @@ Naming: modules and functions in `snake_case`, verbs in `kebab-case`. Type hints
 
 - **Always:** run the unit tests and the fork checks before each commit. Pass `--repo <owner>/<repo>` of `origin` on every `gh` call. Mark every guess in the output with `(guess)`.
 - **Ask first:** a verb or flag that no spec names. A CI change other than the one unit-test step in tracker-cli. Deleting anything outside the repos named in a spec.
-- **Never:** write to GitHub from a test. Add a third-party Python dependency. Merge a PR, except with `agent-skills land`.
+- **Never:** write to GitHub from a test. Merge a PR, except with `agent-skills land`.
