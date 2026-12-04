@@ -30,6 +30,7 @@ Skills encode the workflows, quality gates, and best practices that senior engin
 | Build incrementally | `/build` | One slice at a time |
 | Prove it works | `/test` | Tests are proof |
 | Review before merge | `/review` | Improve code health |
+
 After the review, `agent-skills land <pr>` is the merge gate. It runs the checks of the repo and merges the pull request only when they pass.
 
 To simplify changed code, use the built-in `/simplify` of Claude Code.
