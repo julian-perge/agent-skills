@@ -124,8 +124,8 @@ The `.claude/commands/` directory contains slash commands for Claude Code:
 |---------|---------------|
 | `/spec` | spec-driven-development |
 | `/plan` | planning-and-task-breakdown |
-| `/build` | planning-and-task-breakdown (when there is no plan) → incremental-implementation + test-driven-development (whole plan) |
-| `/build one` | incremental-implementation + test-driven-development (next task only) |
+| `/build` | planning-and-task-breakdown (when there is no plan) → incremental-implementation, plus test-driven-development when a task changes code (whole plan) |
+| `/build one` | incremental-implementation, plus test-driven-development when the task changes code (next task only) |
 | `/test` | test-driven-development |
 | `/review` | code-review-and-quality |
 
