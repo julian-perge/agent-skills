@@ -18,5 +18,3 @@ For bug fixes (Prove-It pattern):
 3. Implement the fix
 4. Confirm the test passes
 5. Run the full test suite for regressions
-
-For browser-related issues, also invoke agent-skills:browser-testing-with-devtools to verify with Chrome DevTools MCP.

@@ -16,7 +16,6 @@ body:
       description: Which skill did not work as expected?
       options:
         - api-and-interface-design
-        - browser-testing-with-devtools
         - ci-cd-and-automation
         - code-review-and-quality
         - context-engineering
