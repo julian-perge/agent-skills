@@ -29,9 +29,7 @@
     ],
     "negative": [
       {
-        "prompt": "Rename these variables for clarity",
-        "owner": "code-simplification"
-      },
+        "prompt": "Rename these variables for clarity"      },
       {
         "prompt": "Set up the release tagging workflow"
       }

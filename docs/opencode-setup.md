@@ -117,7 +117,6 @@ Map the user's intent to the matching skill automatically:
 - Planning / breakdown → `planning-and-task-breakdown`
 - Bug / failure / unexpected behavior → `debugging-and-error-recovery`
 - Code review → `code-review-and-quality`
-- Refactoring / simplification → `code-simplification`
 - UI work → `frontend-ui-engineering`
 
 ## Execution Model
