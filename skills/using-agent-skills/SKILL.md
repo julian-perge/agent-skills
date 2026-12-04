@@ -28,8 +28,7 @@ Task arrives
     ├── Something broke? ──────────────→ debugging-and-error-recovery
     ├── Reviewing code? ───────────────→ code-review-and-quality
     │   ├── Too complex? ─────────────→ /simplify (built into Claude Code)
-    │   ├── Security concerns? ───────→ security-and-hardening
-    │   └── Performance concerns? ────→ performance-optimization
+    │   └── Security concerns? ───────→ security-and-hardening
     └── Writing docs/ADRs? ───────────→ documentation-and-adrs
 ```
 
@@ -165,5 +164,4 @@ Not every task needs every skill. A bug fix might only need: `debugging-and-erro
 | Review | code-review-and-quality | Five-axis review with quality gates |
 | Review | /simplify (built into Claude Code) | Preserve behavior while reducing unnecessary complexity |
 | Review | security-and-hardening | OWASP prevention, input validation, least privilege |
-| Review | performance-optimization | Measure first, optimize only what matters |
 | Ship | documentation-and-adrs | Document the why, not just the what |

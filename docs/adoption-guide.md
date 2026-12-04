@@ -55,7 +55,6 @@ Run the lifecycle in order for the project's first real feature:
 | When                                | Load                                                          |
 | ----------------------------------- | ------------------------------------------------------------- |
 | First UI work                       | `frontend-ui-engineering` (+ `browser-testing-with-devtools`) |
-| Performance requirements appear     | `performance-optimization`                                    |
 
 ### Greenfield anti-patterns
 
@@ -91,10 +90,6 @@ Goal: two-speed adoption, legacy code stays under the Phase 1–2 regime; **new 
 
 - New feature in the old codebase? `/spec → /plan → /build → /review`. The spec's boundaries section is where you declare what legacy surface the feature may and may not touch.
 - **`security-and-hardening` as an audit, then a gate.** Run it once across the existing attack surface (auth, input handling, dependencies, the dependency audit alone usually pays for the exercise), file what you find, then enforce it on new changes.
-
-### Phase 4 | Pay down, deprecate, observe
-
-- **`performance-optimization`** when regressions matter, its measure-first rule prevents the classic legacy trap of optimizing code that was never the bottleneck.
 
 ### Brownfield anti-patterns
 

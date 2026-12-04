@@ -160,7 +160,7 @@ Explicit user phrases (“follow TDD”, “use code-review-and-quality”) stil
 | Testing | `test-driven-development`, `browser-testing-with-devtools` |
 | Debugging | `debugging-and-error-recovery` |
 | Reviewing | `code-review-and-quality` |
-| Security / performance | `security-and-hardening`, `performance-optimization` |
+| Security | `security-and-hardening` |
 
 Full tree: `skills/using-agent-skills/SKILL.md` in the repo.
 
