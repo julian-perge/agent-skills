@@ -36,12 +36,10 @@ Copilot supports specialized agent personas. Use the agent-skills agents:
 # Create the agents directory and copy agent definitions
 mkdir -p .github/agents
 cp /path/to/agent-skills/agents/code-reviewer.md .github/agents/code-reviewer.agent.md
-cp /path/to/agent-skills/agents/test-engineer.md .github/agents/test-engineer.agent.md
 ```
 
 Invoke agents in Copilot Chat:
 - `@code-reviewer Review this PR`
-- `@test-engineer Analyze test coverage for this module`
 
 ### Custom Instructions (User Level)
 
@@ -158,6 +156,6 @@ Work through these in order — `/spec-driven-development` missing and `/spec` m
 ## Usage Tips
 
 1. **Keep instructions concise** — Copilot instructions work best when focused. Summarize the key rules rather than including full skill files.
-2. **Use agents for review** — The code-reviewer and test-engineer agents are designed for Copilot's agent model.
+2. **Use agents for review** — The code-reviewer agent is designed for Copilot's agent model.
 3. **Reference in chat** — When working on a specific phase, paste the relevant skill content into Copilot Chat for context.
 4. **Combine with PR reviews** — Set up Copilot to review PRs using the code-reviewer agent persona.
