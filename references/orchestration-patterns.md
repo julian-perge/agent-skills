@@ -20,7 +20,6 @@ user → code-reviewer → report → user
 
 **Examples:**
 - "Review this PR" → `code-reviewer`
-- "Find security issues in `auth.ts`" → `security-auditor`
 - "What tests are missing for the checkout flow?" → `test-engineer`
 
 **Cost:** one round trip. The baseline you should always compare orchestrated patterns against.
@@ -111,7 +110,7 @@ This catalog is harness-agnostic, but most readers will run it on Claude Code. H
 
 ### Where personas live
 
-Plugin subagents go in `agents/` at the plugin root. This repo is a plugin (`.claude-plugin/plugin.json`), so `agents/code-reviewer.md`, `agents/security-auditor.md`, and `agents/test-engineer.md` are auto-discovered when the plugin is enabled. No path configuration needed.
+Plugin subagents go in `agents/` at the plugin root. This repo is a plugin (`.claude-plugin/plugin.json`), so `agents/code-reviewer.md` and `agents/test-engineer.md` are auto-discovered when the plugin is enabled. No path configuration needed.
 
 ### Subagents vs. Agent Teams
 
@@ -125,7 +124,7 @@ Claude Code has two parallelism primitives. Pattern 3 (reviewer subagent) maps t
 | Status | Stable | Experimental — requires `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` |
 | Cost | Lower | Higher — each teammate is a separate Claude instance |
 
-**The personas in this repo work in both modes.** When spawned as subagents (e.g. by `/build`), they report findings to the main session. When spawned as teammates (`Spawn a teammate using the security-auditor agent type…`), they can challenge each other's findings directly. The persona definition is the same; only the spawning context changes.
+**The personas in this repo work in both modes.** When spawned as subagents (e.g. by `/build`), they report findings to the main session. When spawned as teammates (`Spawn a teammate using the code-reviewer agent type…`), they can challenge each other's findings directly. The persona definition is the same; only the spawning context changes.
 
 One subtlety: the `skills` and `mcpServers` frontmatter fields in a persona are honored when it runs as a subagent but **ignored when it runs as a teammate** — teammates load skills and MCP servers from your project and user settings, the same as a regular session. If a persona depends on a specific skill or MCP server being loaded, configure it at the session level so it's available in both modes.
 
@@ -148,13 +147,13 @@ Before defining a custom subagent, check whether one of these covers the role:
 | `Plan` | Read-only research during plan mode. |
 | `general-purpose` | Multi-step tasks needing both exploration and modification. |
 
-Don't redefine these. Layer your specialist personas (code-reviewer, security-auditor, test-engineer) on top of them.
+Don't redefine these. Layer your specialist personas (code-reviewer, test-engineer) on top of them.
 
 ### Frontmatter restrictions for plugin agents
 
 Plugin subagents do **not** support the `hooks`, `mcpServers`, or `permissionMode` frontmatter fields — these are silently ignored. If a future persona needs any of those, the user must copy the file into `.claude/agents/` or `~/.claude/agents/` instead.
 
-The fields that DO work in plugin agents are: `name`, `description`, `tools`, `disallowedTools`, `model`, `maxTurns`, `skills`, `memory`, `background`, `effort`, `isolation`, `color`, `initialPrompt`. Use `model` per-persona if you want to optimize cost (e.g. Haiku for `test-engineer` coverage scans, Sonnet for `code-reviewer`, Opus for `security-auditor`).
+The fields that DO work in plugin agents are: `name`, `description`, `tools`, `disallowedTools`, `model`, `maxTurns`, `skills`, `memory`, `background`, `effort`, `isolation`, `color`, `initialPrompt`. Use `model` per-persona if you want to optimize cost (e.g. Haiku for `test-engineer` coverage scans, Sonnet for `code-reviewer`).
 
 ### Spawning multiple subagents in parallel
 
@@ -214,12 +213,12 @@ Users report checkout hangs for ~30 seconds intermittently after last
 week's release. No errors in logs.
 
 Create an agent team to debug this with competing hypotheses. Spawn
-three teammates using the existing agent types:
+three teammates:
 
-  - code-reviewer  — investigate race conditions and blocking calls
-                     in the checkout code path
-  - security-auditor — investigate auth checks, session handling,
-                       and any synchronous network calls added recently
+  - one with the code-reviewer agent type: investigate race
+    conditions and blocking calls in the checkout code path
+  - one general-purpose teammate: investigate auth checks, session
+    handling, and any synchronous network calls added recently
   - test-engineer  — propose tests that would distinguish between the
                      hypotheses and check coverage gaps in checkout
 
@@ -228,14 +227,14 @@ theories. Update findings as consensus emerges. Only converge when
 two teammates agree they can disprove the others'.
 ```
 
-The lead spawns three teammates referencing the existing persona names. The persona body is **appended** to each teammate's system prompt as additional instructions (on top of the team-coordination instructions the lead installs); the trigger prompt above becomes their task.
+The lead spawns the three teammates. For a teammate with an agent type, the persona body is **appended** to the teammate's system prompt as additional instructions (on top of the team-coordination instructions the lead installs); the trigger prompt above becomes their task.
 
 ### What happens
 
 1. Each teammate runs in its own context window, exploring the codebase from its own lens.
 2. Teammates use `message` to send findings to each other directly. The lead doesn't have to relay.
 3. The shared task list shows who's investigating what — visible at any time with `Ctrl+T` (in-process mode) or in a tmux pane (split mode).
-4. When `code-reviewer` finds a `Promise.all` that should be sequential, it messages `security-auditor` to confirm the auth call isn't part of the race. `security-auditor` checks and replies — either confirming the race is the real issue or producing counter-evidence.
+4. When `code-reviewer` finds a `Promise.all` that should be sequential, it messages the auth teammate to confirm the auth call isn't part of the race. The auth teammate checks and replies — either confirming the race is the real issue or producing counter-evidence.
 5. `test-engineer` proposes a focused integration test for whichever theory is winning, which the team uses to verify before declaring consensus.
 6. The lead synthesizes the converged finding and presents it to you.
 
@@ -292,7 +291,7 @@ A persona whose job is to decide which other persona to call.
 
 ### B. Persona that calls another persona
 
-A `code-reviewer` that internally invokes `security-auditor` when it sees auth code.
+A `code-reviewer` that internally invokes a security persona when it sees auth code.
 
 **Why it fails:**
 - Personas were designed to produce a single perspective; chaining them defeats that

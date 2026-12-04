@@ -96,7 +96,6 @@ For example, when you ask the agent to:
 ### 2. Specialized Agent Personas
 The plugin registers reusable subagent definitions from the `agents/` directory:
 - `code-reviewer.md`
-- `security-auditor.md`
 - `test-engineer.md`
 
 You can invoke these personas directly within your session or when delegating tasks using subagents.
