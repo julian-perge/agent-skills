@@ -37,7 +37,7 @@ cd agent-skills
 There's no build step and no `package.json`; validators are plain Node scripts. You need:
 
 - **Node 24** (the version CI pins) for the `scripts/` validators
-- **bash** (+ `jq` recommended) for the hook regression tests
+- **uv** for the `agent-skills` CLI and its unit tests
 - **`gh` CLI** for the duplicate-PR check before proposing a skill
 - **Claude Code** only if you want to run Tier 3 behavioral evals locally
 

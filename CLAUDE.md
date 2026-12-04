@@ -11,7 +11,6 @@ This is the agent-skills project — a collection of production-grade engineerin
 ```
 skills/       → Core skills (SKILL.md per directory)
 agents/       → Reusable agent personas (code-reviewer)
-hooks/        → Session lifecycle hooks
 .claude/commands/ → Slash commands (/spec, /plan, /build, /test, /review)
 references/   → Supplementary checklists (testing, performance, security, accessibility, observability)
 evals/        → Skill eval cases + framework (see evals/README.md)
