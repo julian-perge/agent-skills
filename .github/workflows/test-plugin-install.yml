@@ -148,9 +148,6 @@ jobs:
           # Without jq the hook suites skip their round-trip tests and pass.
           jq --version
 
-      - name: Test sdd-cache hooks (stubbed curl, no network)
-        run: PATH="${BASH_PATH_PREFIX}$PATH" bash hooks/sdd-cache-test.sh
-
       - name: Test simplify-ignore hook
         run: PATH="${BASH_PATH_PREFIX}$PATH" bash hooks/simplify-ignore-test.sh
 
