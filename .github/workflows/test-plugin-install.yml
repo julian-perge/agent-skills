@@ -43,12 +43,6 @@ jobs:
       - name: Test reference-link validator
         run: node --test scripts/validate-reference-links-test.js
 
-      - name: Test floor-guard reference
-        run: node --test scripts/floor-guard-reference-test.js
-
-      - name: Test quality-gate report handling
-        run: node --test scripts/quality-gate-test.js
-
       - name: Test staged-secret scan reference
         run: node --test scripts/staged-secret-scan-test.js
 
@@ -114,8 +108,6 @@ jobs:
           scripts/validate-reference-links-test.js
           scripts/validate-commands-test.js
           scripts/validate-artifact-paths-test.js
-          scripts/floor-guard-reference-test.js
-          scripts/quality-gate-test.js
           scripts/staged-secret-scan-test.js
 
       - name: Validate all skills
