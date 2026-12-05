@@ -61,7 +61,7 @@ A section is a `## ` heading and the lines up to the next `## ` heading. Heading
 
 For the build and bug stages, two sections lose the items that only the main session uses, so that a one-task build loads less text before its first edit (issue #23):
 
-- **Helpers:** the table rows of `brief`, `issue`, `pr`, `ac`, `land` and `next`. The build command names the other verbs it uses where it uses them.
+- **Helpers:** the table rows of `brief`, `pr`, `ac`, `land` and `next`. The `issue` row stays, because a whole-plan build reads each task with it. The build command names the other verbs it uses where it uses them.
 - **Unattended run:** the `Pre-flight`, `Queue`, `Pause`, `Subagents`, `Review`, `Merge`, `CI`, `Failed CI run`, `Land refused` and `Report` items. The main session reads the whole file and runs them.
 
 Every other row or list item stays, also an owner item such as osrs-shorts' `Owner stops`, so owner text is never dropped. An indented line goes with the item above it.

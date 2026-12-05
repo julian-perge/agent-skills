@@ -40,7 +40,7 @@ URCHIN_HEADINGS = {
 }
 
 
-MAIN_SESSION_VERBS = {"brief", "issue", "pr", "ac", "land", "next"}
+MAIN_SESSION_VERBS = {"brief", "pr", "ac", "land", "next"}
 MAIN_SESSION_ITEMS = {
     "Pre-flight",
     "Queue",

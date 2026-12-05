@@ -31,7 +31,7 @@ SECTION_STAGES = frozendict(
 )
 
 
-MAIN_SESSION_HELPERS = frozenset({"brief", "issue", "pr", "ac", "land", "next"})
+MAIN_SESSION_HELPERS = frozenset({"brief", "pr", "ac", "land", "next"})
 MAIN_SESSION_UNATTENDED = frozenset(
     {
         "pre-flight",
