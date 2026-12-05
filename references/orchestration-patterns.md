@@ -35,7 +35,7 @@ A slash command that wraps one persona with the project's skills. Saves the user
 
 **Use when:** the same single-persona invocation happens repeatedly with the same setup.
 
-**Examples in this repo:** `/review`, `/test`.
+**Examples in this repo:** none. `/review` runs the `code-review-and-quality` skill in the main session, and `/build` starts `code-reviewer` as a subagent (Pattern 3).
 
 **Cost:** same as direct invocation. The slash command is just a saved prompt.
 
@@ -69,7 +69,7 @@ No command in this repo fans out to several personas in parallel. Add such a com
 The user runs slash commands in a defined order, carrying context (or commit history) between them. There is no orchestrator agent — the user IS the orchestrator.
 
 ```
-user runs:  /spec  →  /plan  →  /build  →  /test  →  /review  →  agent-skills land
+user runs:  /spec  →  /plan  →  /build  →  /review  →  agent-skills land
 ```
 
 **Use when:** the workflow has dependencies (each step needs the previous step's output) and human judgment between steps adds value.

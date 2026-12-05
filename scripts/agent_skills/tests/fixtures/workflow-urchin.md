@@ -27,7 +27,7 @@ The user types each stage. Run one stage per session. When it ends, print the ne
 | Spec | `/agent-skills:spec <issue>` | `spec/<issue>-<slug>.md`. |
 | Plan | `/agent-skills:plan <issue>` | One sub-issue per task. |
 | Build | `/agent-skills:build <task issue>` | One branch, one pull request. |
-| Bug | `/agent-skills:test <issue>` | A failing test, then the fix, on one branch with one pull request. |
+| Bug | `/agent-skills:build <issue>` | A failing test, then the fix, on one branch with one pull request. |
 | Review | `/agent-skills:review issue #<task>, PR #<pr>, spec <spec file>, standard <standard file>` | Findings against the standards and the spec. |
 
 An issue that is one task with acceptance criteria goes straight to Build.

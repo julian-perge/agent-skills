@@ -25,7 +25,7 @@ Pick this when you want one perspective on the current change and the user is in
 
 - "Review this PR" → invoke `code-reviewer` directly
 ### Slash commands that run a skill
-`/review` and `/test` are not persona wrappers. They run the `code-review-and-quality` and `test-driven-development` skills in the main session, where the conversation's context is. To get `code-reviewer` in a fresh context, invoke the persona directly.
+`/review` is not a persona wrapper. It runs the `code-review-and-quality` skill in the main session, where the conversation's context is. To get `code-reviewer` in a fresh context, invoke the persona directly.
 
 ### Stage that starts the reviewer subagent
 Pick this when a review must come from a context that did not write the code.
@@ -40,7 +40,7 @@ Pick this when a review must come from a context that did not write the code.
 ```
 Is the work a single perspective on a single artifact?
 ├── Yes → Direct persona invocation, or a stage that starts the persona as a subagent (/build, /review)
-└── No  → Sequential slash commands run by the user (/spec → /plan → /build → /test → /review)
+└── No  → Sequential slash commands run by the user (/spec → /plan → /build → /review)
 ```
 
 ## Worked example: valid orchestration
