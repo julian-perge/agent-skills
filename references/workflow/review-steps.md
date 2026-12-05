@@ -13,7 +13,7 @@
 
 - **A review session that the user started with `/agent-skills:review`:** it does every step.
 - **A reviewer subagent:** the build session or the main session of an unattended run starts it as one `agent-skills:code-reviewer` subagent, with the whole output of `agent-skills brief review <pr>`. It does steps 1 to 7 and asks the user nothing. It never runs `agent-skills land` and never merges. It ends with the report that the paragraph after the steps names.
-- **The main session that started the reviewer subagent:** it asks the user about the choices that the subagent returns, starts a new reviewer subagent when step 6 says so, and does step 8. It does not post the review decision itself, because it wrote the code.
+- **The main session that started the reviewer subagent:** it asks the user about the choices that the subagent returns, applies the answers, does step 7 for the commits it pushes, starts a new reviewer subagent when step 6 says so, and does step 8. It does not post the review decision itself, because it wrote the code.
 
 ## Steps
 
