@@ -40,12 +40,18 @@ URCHIN_HEADINGS = {
 }
 
 
-BUILD_VERBS = {"frontier", "claim", "decide", "next-cmd", "evidence", "run"}
-BUILD_UNATTENDED = {
-    "Choices",
-    "What waits for the user",
-    "Build subagent",
-    "Programs with a window",
+MAIN_SESSION_VERBS = {"brief", "issue", "pr", "ac", "land", "next"}
+MAIN_SESSION_ITEMS = {
+    "Pre-flight",
+    "Queue",
+    "Pause",
+    "Subagents",
+    "Review",
+    "Merge",
+    "CI",
+    "Failed CI run",
+    "Land refused",
+    "Report",
 }
 SEEDS = Path(__file__).resolve().parents[3] / "references" / "workflow"
 
@@ -98,7 +104,7 @@ class StageSectionsTest(unittest.TestCase):
                 self.assertEqual([heading(section) for section in got], headings)
                 for section, title in zip(got[1:], headings[1:], strict=True):
                     if stage in ("build", "bug") and title == "Helpers":
-                        dropped = set(helper_verbs(whole[title])) - BUILD_VERBS
+                        dropped = set(helper_verbs(whole[title])) & MAIN_SESSION_VERBS
                         wanted = "".join(
                             line
                             for line in whole[title].splitlines(keepends=True)
@@ -160,21 +166,22 @@ class StageSectionsTest(unittest.TestCase):
     def test_build_and_bug_get_only_the_helpers_a_build_uses(self) -> None:
         text = (SEEDS / "workflow-github.md").read_text(encoding="utf-8")
         every = helper_verbs(file_sections(text)["Helpers"])
-        self.assertLess(set(BUILD_VERBS), set(every))
+        self.assertLess(MAIN_SESSION_VERBS, set(every))
         for stage in brief.STAGES:
             with self.subTest(stage=stage):
                 got = helper_verbs(stage_section(text, stage, "Helpers"))
-                wanted = [verb for verb in every if verb in BUILD_VERBS]
+                wanted = [verb for verb in every if verb not in MAIN_SESSION_VERBS]
                 self.assertEqual(got, wanted if stage in ("build", "bug") else every)
 
     def test_build_and_bug_get_only_the_unattended_items_a_build_uses(self) -> None:
         text = (SEEDS / "workflow-github.md").read_text(encoding="utf-8")
         whole = file_sections(text)["Unattended run"]
         every = item_labels(whole)
+        self.assertLess(MAIN_SESSION_ITEMS, set(every))
         for stage in brief.STAGES:
             with self.subTest(stage=stage):
                 section = stage_section(text, stage, "Unattended run")
-                wanted = [label for label in every if label in BUILD_UNATTENDED]
+                wanted = [label for label in every if label not in MAIN_SESSION_ITEMS]
                 self.assertEqual(
                     item_labels(section), wanted if stage in ("build", "bug") else every
                 )
@@ -195,14 +202,25 @@ class StageSectionsTest(unittest.TestCase):
             ],
         )
 
-    def test_a_helper_row_of_an_unknown_verb_is_dropped_for_build_only(self) -> None:
-        claim = "| `agent-skills claim <n>` | c |\n"
-        text = f"## Helpers\n| Verb | Use |\n{claim}| `agent-skills zap` | z |\n"
+    def test_an_unknown_helper_row_stays_and_a_land_row_goes_for_build_only(self) -> None:
+        zap = "| `agent-skills zap` | z |\n"
+        text = f"## Helpers\n| Verb | Use |\n| `agent-skills land <pr>` | l |\n{zap}"
         self.assertEqual(
             brief.stage_sections(text, "build"),
-            [f"## Helpers\n| Verb | Use |\n{claim}"],
+            [f"## Helpers\n| Verb | Use |\n{zap}"],
         )
         self.assertEqual(brief.stage_sections(text, "plan"), [text])
+
+    def test_an_owner_item_of_the_unattended_run_stays_for_build(self) -> None:
+        owner = "- **Owner stops:** a subagent reports OWNER STOP.\n"
+        text = f"## Unattended run\n- **Merge:** land.\n{owner}"
+        self.assertEqual(brief.stage_sections(text, "bug"), [f"## Unattended run\n{owner}"])
+
+    def test_a_bug_brief_of_the_github_seed_starts_with_a_failing_test(self) -> None:
+        text = (SEEDS / "workflow-github.md").read_text(encoding="utf-8")
+        self.assertIn(
+            "Bug tasks start with a failing test.", "".join(brief.stage_sections(text, "bug"))
+        )
 
     def test_the_checks_and_the_evidence_paths_go_to_build_bug_and_review(self) -> None:
         text = "## Checks\n- `just gut`\n## Evidence paths\n- `scenes/**`\n"
