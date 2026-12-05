@@ -2,7 +2,7 @@ description = "Implement the plan incrementally, with build, test, verify and co
 
 prompt = """
 Invoke the incremental-implementation skill.
-When the task changes code, also invoke the test-driven-development skill.
+Read the task first. Then, only when the task changes code, also invoke the test-driven-development skill. A change to text only, such as docs or a README, does not load it.
 
 The arguments select the mode. `one` or `next` as the first word builds only the next pending task, then stops. Anything else, or nothing, builds every pending task. `auto` and `all` are old names for that mode.
 

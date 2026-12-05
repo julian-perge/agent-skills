@@ -5,7 +5,7 @@ effort: medium
 ---
 
 Invoke the agent-skills:incremental-implementation skill.
-When the task changes code, also invoke agent-skills:test-driven-development.
+Read the task first. Then, only when the task changes code, also invoke agent-skills:test-driven-development. A change to text only, such as docs or a README, does not load it.
 
 `$ARGUMENTS` selects the mode. `one` or `next` as the first word builds only the next pending task, then stops. Anything else, or nothing, builds every pending task. `auto` and `all` are old names for that mode.
 
