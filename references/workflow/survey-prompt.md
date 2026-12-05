@@ -8,7 +8,7 @@ List every open issue in this repo and recommend a next step for each. Change no
 1. Get the repo with `gh repo view --json nameWithOwner`. Fetch the issues with `gh issue list --state open --limit 200 --json number,title,labels,body,milestone,createdAt`. Read the sub-issue and blocking links of every parent issue. Read the labels, the bodies, `spec/`, and GLOSSARY.md and docs/adr/ if they exist. Do not guess from titles alone.
 
 2. Read these files to learn what each step is for:
-   - SKILL.md of `idea-refine`, `interview-me`, `spec-driven-development`, `planning-and-task-breakdown`, `incremental-implementation`, `test-driven-development` and `documentation-and-adrs`, and the `spec`, `plan`, `build`, `test` and `review` command files. Find them with `fd -u -e md . ~/code/agent-skills`.
+   - SKILL.md of `idea-refine`, `interview-me`, `spec-driven-development`, `planning-and-task-breakdown`, `incremental-implementation`, `test-driven-development` and `documentation-and-adrs`, and the `spec`, `plan`, `build` and `review` command files. Find them with `fd -u -e md . ~/code/agent-skills`.
    - The "Workflow" section of AGENTS.md and docs/agents/workflow.md.
 
 3. For each issue, pick one recommendation and give a one-line reason from its text:
@@ -17,8 +17,7 @@ List every open issue in this repo and recommend a next step for each. Change no
    - /agent-skills:interview-me: the problem is known, but the design is not settled. Add "then ADR" if a decision must be recorded.
    - /agent-skills:spec: the design is settled, no file under spec/ covers it, and the work needs more than one task. Say "with capability map" when it spans several independent parts.
    - /agent-skills:plan: a spec file exists and the issue has no task sub-issues.
-   - /agent-skills:build: the issue is one task with acceptance criteria, no open blockers and the ready-for-agent label, or a source issue whose open sub-issues are such tasks.
-   - /agent-skills:test: a bug with a known reproduction and no failing test yet.
+   - /agent-skills:build: the issue is one task with acceptance criteria, no open blockers and the ready-for-agent label, or a source issue whose open sub-issues are such tasks, or a bug with a known reproduction (the build writes the failing test first).
    - convert: an issue labelled `wayfinder:map` or `wayfinder:*`. Say what it becomes.
    Do not invent other steps for this column.
 
