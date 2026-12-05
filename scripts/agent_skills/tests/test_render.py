@@ -13,6 +13,10 @@ class TableRowTest(unittest.TestCase):
         name, count = "x|y", 7
         self.assertEqual(render.table_row(t"| {name!r} | {count:>3} |"), "| 'x\\|y' |   7 |")
 
+    def test_a_number_takes_a_numeric_format_spec_as_in_an_f_string(self) -> None:
+        count, share = 7, 0.5
+        self.assertEqual(render.table_row(t"| {count:03d} | {share:.0%} |"), "| 007 | 50% |")
+
     def test_a_pipe_in_a_title_does_not_break_the_frontier_row(self) -> None:
         sub = SubIssue(
             number=4, title="Pick A | B", state="OPEN", assignees=(), open_blockers=0, labels=()

@@ -30,8 +30,8 @@ CONVERSIONS = frozendict({"a": ascii, "r": repr, "s": str})
 
 
 def cell(part: Interpolation) -> str:
-    convert = CONVERSIONS.get(part.conversion or "s", str)
-    return format(convert(part.value), part.format_spec).replace("|", "\\|")
+    value = part.value if part.conversion is None else CONVERSIONS[part.conversion](part.value)
+    return format(value, part.format_spec).replace("|", "\\|")
 
 
 def table_row(template: Template) -> str:
