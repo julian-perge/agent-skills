@@ -31,14 +31,27 @@ SECTION_STAGES = frozendict(
 )
 
 
-BUILD_HELPERS = frozenset({"frontier", "claim", "decide", "next-cmd", "evidence", "run"})
-BUILD_UNATTENDED = frozenset(
-    {"choices", "what waits for the user", "build subagent", "programs with a window"}
-)
-SECTION_ITEMS = frozendict(
+MAIN_SESSION_HELPERS = frozenset({"brief", "issue", "pr", "ac", "land", "next"})
+MAIN_SESSION_UNATTENDED = frozenset(
     {
-        "helpers": frozendict({"build": BUILD_HELPERS, "bug": BUILD_HELPERS}),
-        "unattended": frozendict({"build": BUILD_UNATTENDED, "bug": BUILD_UNATTENDED}),
+        "pre-flight",
+        "queue",
+        "pause",
+        "subagents",
+        "review",
+        "merge",
+        "ci",
+        "failed ci run",
+        "land refused",
+        "report",
+    }
+)
+SECTION_DROPS = frozendict(
+    {
+        "helpers": frozendict({"build": MAIN_SESSION_HELPERS, "bug": MAIN_SESSION_HELPERS}),
+        "unattended": frozendict(
+            {"build": MAIN_SESSION_UNATTENDED, "bug": MAIN_SESSION_UNATTENDED}
+        ),
     }
 )
 REVIEW_STEPS = Path(__file__).resolve().parents[2] / "references" / "workflow" / "review-steps.md"
@@ -88,13 +101,13 @@ def item_key(line: str) -> str | None:
     return found["key"].lower() if found else None
 
 
-def stage_items(section: str, kept: frozenset[str]) -> str:
+def stage_items(section: str, dropped: frozenset[str]) -> str:
     lines: list[str] = []
     dropping = False
     for line in section.splitlines(keepends=True):
         key = item_key(line)
         if key is not None:
-            dropping = key not in kept
+            dropping = key in dropped
         elif not (line[:1].isspace() and line.strip()):
             dropping = False
         if not dropping:
@@ -122,6 +135,6 @@ def stage_sections(text: str, stage: str) -> list[str]:
             if rules:
                 kept.append(rules)
         elif stage in SECTION_STAGES.get(key, STAGES):
-            items = SECTION_ITEMS.get(key, {}).get(stage)
-            kept.append(section if items is None else stage_items(section, items))
+            dropped = SECTION_DROPS.get(key, {}).get(stage)
+            kept.append(section if dropped is None else stage_items(section, dropped))
     return kept

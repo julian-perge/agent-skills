@@ -59,12 +59,12 @@ A section is a `## ` heading and the lines up to the next `## ` heading. Heading
 | `Earlier`, such as blender's `Earlier layout` (old spec and task paths) | no stage |
 | Any other heading, such as blender's `Commit review` | every stage |
 
-For the build and bug stages, two sections keep only the items a build uses, so that a one-task build loads less text before its first edit (issue #23):
+For the build and bug stages, two sections lose the items that only the main session uses, so that a one-task build loads less text before its first edit (issue #23):
 
-- **Helpers:** the table rows of `frontier`, `claim`, `decide`, `next-cmd`, `evidence` and `run`. The build command names the other verbs it uses where it uses them.
-- **Unattended run:** the intro and the `Choices`, `What waits for the user`, `Build subagent` and `Programs with a window` items. The main session reads the whole file and runs the other items.
+- **Helpers:** the table rows of `brief`, `issue`, `pr`, `ac`, `land` and `next`. The build command names the other verbs it uses where it uses them.
+- **Unattended run:** the `Pre-flight`, `Queue`, `Pause`, `Subagents`, `Review`, `Merge`, `CI`, `Failed CI run`, `Land refused` and `Report` items. The main session reads the whole file and runs them.
 
-A row or a list item with no verb or bold label stays, and an indented line goes with the item above it.
+Every other row or list item stays, also an owner item such as osrs-shorts' `Owner stops`, so owner text is never dropped. An indented line goes with the item above it.
 
 An unknown heading goes to every stage, so owner text is never dropped. A known heading that is missing from the file is skipped with no note.
 
