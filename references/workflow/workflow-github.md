@@ -10,7 +10,7 @@ The `agent-skills` CLI is in the `bin/` folder of julian-perge/agent-skills, and
 
 | Verb | Use |
 | --- | --- |
-| `agent-skills brief <stage> [<n>]` | The rules of this file that the stage needs, then the `issue` output. For `review` it prints the task issue, then the `pr` output. With no number it prints the rules only. `--full` is passed on to `issue` or `pr`. |
+| `agent-skills brief <stage> [<n>]` | The rules of this file that the stage needs, then the `issue` output. For `review` it prints the review steps, the task issue, then the `pr` output. With no number it prints the rules only. `--full` is passed on to `issue` or `pr`. |
 | `agent-skills issue <n>` | The issue with its labels, assignee, parent, spec, blockers, pull requests, sub-issues and comments, and every decision comment of the issue and its parent. `--full` prints all of it. |
 | `agent-skills pr <pr>` | The PR with its task, spec, standard, checks and files, and the review command. |
 | `agent-skills frontier <parent>` | The parent's open sub-issues and the next task to build. |

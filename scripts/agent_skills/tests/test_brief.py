@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 from agent_skills import brief, cli, render
 from fakes import FakeRunner, fixture_json, fixture_text
@@ -291,6 +292,9 @@ class BriefVerbTest(unittest.TestCase):
             brief.stage_sections(self.workflow, stage)
         )
 
+    def review_rules(self) -> str:
+        return self.rules("review") + "\n" + brief.REVIEW_STEPS.read_text()
+
     def test_build_prints_the_rules_then_the_issue_from_its_second_line(self) -> None:
         code, out, _, _ = self.run_cli(["brief", "build", "35"], "issue-blender-35.json")
         _, issue, _, _ = self.run_cli(["issue", "35"], "issue-blender-35.json")
@@ -325,7 +329,8 @@ class BriefVerbTest(unittest.TestCase):
         task = build.removeprefix(self.rules("build") + "# Issue #35\n")
         self.assertEqual(code, 0)
         self.assertEqual(
-            out, self.rules("review") + "# Task #49\n" + task + "# PR #66\n" + pr.split("\n", 1)[1]
+            out,
+            self.review_rules() + "# Task #49\n" + task + "# PR #66\n" + pr.split("\n", 1)[1],
         )
 
     def test_review_prints_the_decisions_of_the_task_before_the_pr(self) -> None:
@@ -343,7 +348,7 @@ class BriefVerbTest(unittest.TestCase):
         code, out, _, runner = self.run_cli(["brief", "review", "66"], json.dumps(data))
         _, pr, _, _ = self.run_cli(["pr", "66"], json.dumps(data))
         self.assertEqual(code, 0)
-        self.assertEqual(out, self.rules("review") + "# PR #66\n" + pr.split("\n", 1)[1])
+        self.assertEqual(out, self.review_rules() + "# PR #66\n" + pr.split("\n", 1)[1])
         self.assertEqual(len(runner.gh_calls()), 1)
 
     def test_the_gh_calls_equal_those_of_issue(self) -> None:
@@ -358,6 +363,36 @@ class BriefVerbTest(unittest.TestCase):
         _, _, _, pr_runner = self.run_cli(["pr", "66"], "pr-blender-66.json")
         _, _, _, issue_runner = self.run_cli(["issue", "49"], "issue-blender-35.json")
         self.assertEqual(brief_runner.gh_calls(), pr_runner.gh_calls() + issue_runner.gh_calls())
+
+    def test_review_prints_the_steps_that_handle_the_findings(self) -> None:
+        code, out, _, _ = self.run_cli(
+            ["brief", "review", "66"], "pr-blender-66.json", "issue-blender-35.json"
+        )
+        self.assertEqual(code, 0)
+        for helper in ("agent-skills ac ", "agent-skills decide ", "#### Guesses and gaps"):
+            with self.subTest(helper=helper):
+                self.assertIn(helper, out)
+        self.assertLess(out.index("# Review: handle the findings\n"), out.index("# Task #49\n"))
+
+    def test_review_with_no_number_prints_the_rules_and_the_steps_and_calls_no_gh(self) -> None:
+        code, out, _, runner = self.run_cli(["brief", "review"])
+        self.assertEqual(code, 0)
+        self.assertEqual(out, self.review_rules())
+        self.assertEqual(runner.gh_calls(), [])
+
+    def test_a_missing_steps_file_gives_exit_2_and_names_the_file(self) -> None:
+        missing = self.root / "review-steps.md"
+        with patch.object(brief, "REVIEW_STEPS", missing):
+            code, out, err, _ = self.run_cli(["brief", "review"])
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertIn(str(missing), err)
+
+    def test_other_stages_print_no_review_steps(self) -> None:
+        for stage in ("build", "bug", "plan"):
+            with self.subTest(stage=stage):
+                _, out, _, _ = self.run_cli(["brief", stage])
+                self.assertNotIn("# Review: handle the findings", out)
 
     def test_every_stage_but_review_uses_issue(self) -> None:
         for stage in ("idea", "design", "spec", "plan", "bug", "test"):
