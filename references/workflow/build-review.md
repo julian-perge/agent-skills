@@ -11,4 +11,4 @@ Start the review as one subagent, so that the review does not come from the cont
 
 ## Finish the review
 
-When the review subagent returns, this build session is the main session of the review steps. Do the steps that they give the main session, in their order, and end with the next stage's command. In an unattended run, also follow the Review, Merge, CI, Failed CI run and Land refused items of the `## Unattended run` section that the brief prints.
+When the review subagent returns, this build session is the main session of the review steps. Do the steps that they give the main session, in their order, and end with the next stage's command. In an unattended run, also follow the Review, Merge, CI, Failed CI run and Land refused items of the `## Unattended run` section that `agent-skills brief review <pr>` prints. The build brief does not hold them.
