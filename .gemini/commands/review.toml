@@ -13,4 +13,6 @@ Review the current changes (staged or recent commits) across all five axes:
 
 Categorize findings as Critical, Required, Optional, or Nit.
 Output a structured review with specific file:line references and fix recommendations.
+
+In a repo that tracks tasks in GitHub Issues, handle the findings with the steps in references/workflow/review-steps.md of the agent-skills plugin. `agent-skills brief review <pr>` prints them.
 """

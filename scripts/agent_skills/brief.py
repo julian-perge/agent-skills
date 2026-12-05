@@ -1,4 +1,7 @@
 import re
+from pathlib import Path
+
+from agent_skills import CliError
 
 STAGES = ("idea", "design", "spec", "plan", "build", "bug", "review")
 COMMAND_NAMES = frozendict({"idea-refine": "idea", "interview-me": "design", "test": "bug"})
@@ -38,6 +41,7 @@ SECTION_ITEMS = frozendict(
         "unattended": frozendict({"build": BUILD_UNATTENDED, "bug": BUILD_UNATTENDED}),
     }
 )
+REVIEW_STEPS = Path(__file__).resolve().parents[2] / "references" / "workflow" / "review-steps.md"
 HELPER_ROW = re.compile(r"\| `agent-skills (?P<key>[a-z-]+)")
 LABELED_ITEM = re.compile(r"- \*\*(?P<key>[^*]+?):?\*\*")
 
@@ -96,6 +100,16 @@ def stage_items(section: str, kept: frozenset[str]) -> str:
         if not dropping:
             lines.append(line)
     return "".join(lines)
+
+
+def review_steps() -> str:
+    path = REVIEW_STEPS
+    if not path.is_file():
+        raise CliError(
+            f"The review steps file {path} is missing from the agent-skills plugin. Install the "
+            "plugin again."
+        )
+    return path.read_text()
 
 
 def stage_sections(text: str, stage: str) -> list[str]:

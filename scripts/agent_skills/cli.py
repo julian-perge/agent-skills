@@ -134,6 +134,8 @@ def brief_verb(gh: GitHub, args: argparse.Namespace) -> str:
         f"# Rules for {args.stage}, from docs/agents/workflow.md\n\n{brief.RULES_NOTE}\n\n"
         + "".join(brief.stage_sections(workflow_text(checkout_root(gh)), args.stage))
     )
+    if args.stage == "review":
+        rules += "\n" + brief.review_steps()
     if args.number is None:
         return rules
     if args.stage != "review":
