@@ -165,7 +165,6 @@ OpenCode does not require slash commands, but if you prefer them see the next se
 - DEFINE → `spec-driven-development`
 - PLAN → `planning-and-task-breakdown`
 - BUILD → `incremental-implementation` + `test-driven-development`
-- VERIFY → `test-driven-development`
 - REVIEW → `code-review-and-quality`
 
 ### Copy the optional slash commands
