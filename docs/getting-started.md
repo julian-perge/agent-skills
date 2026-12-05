@@ -40,11 +40,11 @@ Copy the relevant `SKILL.md` content into your agent's system prompt, rules file
 
 **Conversation:** Reference the skill when giving instructions: "Follow the test-driven-development process for this change."
 
-### 4. Use the meta-skill for discovery when needed
+### 4. Pick the skill for a stage
 
-If your agent does not route skills natively, start with the `using-agent-skills` skill loaded. It contains a flowchart that maps task types to the appropriate skill.
+Each stage command names the skill it loads. So does `agent-skills brief <stage> <n>`, which prints the rules of a stage for an issue or a pull request. Use one of them when your agent does not pick skills on its own.
 
-If your host already discovers and activates skills from their descriptions, do not also paste `using-agent-skills` into an always-on system prompt or rules file. That creates two routers for the same task. Install the individual skills and let the host activate them on demand instead.
+If your host already discovers and activates skills from their descriptions, install the individual skills and let the host activate them on demand.
 
 ### Existing projects need no migration
 
@@ -79,16 +79,15 @@ For comprehensive coverage, load skills by phase:
 ```
 Starting a project:  spec-driven-development → planning-and-task-breakdown
 During development:  incremental-implementation + test-driven-development
-Before merge:        code-review-and-quality + security-and-hardening
-Before deploy:       shipping-and-launch
+Before merge:        code-review-and-quality
 ```
 
 ### Context-Aware Loading
 
 Don't load all skills at once — it wastes context. Load skills relevant to the current task:
 
-- Working on UI? Load `frontend-ui-engineering`
-- Debugging? Load `debugging-and-error-recovery`
+- Fixing a bug? Load `test-driven-development`
+- Reviewing a change? Load `code-review-and-quality`
 
 ## Skill Anatomy
 
@@ -114,9 +113,6 @@ The `agents/` directory contains pre-configured agent personas:
 | Agent | Purpose |
 |-------|---------|
 | `code-reviewer.md` | Five-axis code review |
-| `test-engineer.md` | Test strategy and writing |
-| `security-auditor.md` | Vulnerability detection |
-| `web-performance-auditor.md` | Core Web Vitals & performance audit (via `/webperf`) |
 
 Load an agent definition when you need specialized review. For example, ask your coding agent to "review this change using the code-reviewer agent persona" and provide the agent definition.
 
@@ -127,15 +123,10 @@ The `.claude/commands/` directory contains slash commands for Claude Code:
 | Command | Skill Invoked |
 |---------|---------------|
 | `/spec` | spec-driven-development |
-| `/constraints` | constraint-driven-development |
 | `/plan` | planning-and-task-breakdown |
-| `/build` | planning-and-task-breakdown (when there is no plan) → incremental-implementation + test-driven-development (whole plan) |
-| `/build one` | incremental-implementation + test-driven-development (next task only) |
-| `/test` | test-driven-development |
+| `/build` | planning-and-task-breakdown (when there is no plan) → incremental-implementation, plus test-driven-development when a task changes code (whole plan) |
+| `/build one` | incremental-implementation, plus test-driven-development when the task changes code (next task only) |
 | `/review` | code-review-and-quality |
-| `/code-simplify` | code-simplification |
-| `/ship` | shipping-and-launch |
-| `/webperf` | web-performance-auditor (specialist agent, web apps only) |
 
 > **Note:** When installed as a Claude Code plugin you may see a warning like
 > _"Default commands/ folder is ignored because the manifest sets 'commands'"_.
@@ -150,11 +141,11 @@ The `references/` directory contains supplementary checklists:
 | Reference | Use With |
 |-----------|----------|
 | `testing-patterns.md` | test-driven-development |
-| `performance-checklist.md` | performance-optimization |
-| `security-checklist.md` | security-and-hardening |
-| `accessibility-checklist.md` | frontend-ui-engineering |
+| `performance-checklist.md` | code-review-and-quality |
+| `security-checklist.md` | code-review-and-quality |
+| `accessibility-checklist.md` | UI work |
 | `definition-of-done.md` | all skills / every change |
-| `orchestration-patterns.md` | doubt-driven-development |
+| `orchestration-patterns.md` | slash commands and personas |
 
 Load a reference when you need detailed patterns beyond what the skill covers.
 

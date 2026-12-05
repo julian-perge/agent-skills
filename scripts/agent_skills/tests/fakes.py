@@ -28,7 +28,9 @@ class FakeRunner:
         self.rules: list[tuple[tuple[str, ...], Result]] = []
         self.calls: list[list[str]] = []
 
-    def on(self, *tokens: str, stdout: str = "", stderr: str = "", returncode: int = 0) -> "FakeRunner":
+    def on(
+        self, *tokens: str, stdout: str = "", stderr: str = "", returncode: int = 0
+    ) -> FakeRunner:
         self.rules.append((tokens, Result(returncode, stdout, stderr)))
         return self
 
@@ -58,5 +60,7 @@ def names_repo(argv: list[str], repo: str) -> bool:
     return f"owner={owner}" in argv and f"name={name}" in argv
 
 
-def with_origin(runner: FakeRunner, url: str = "git@github.com:julian-perge/agent-skills.git") -> FakeRunner:
+def with_origin(
+    runner: FakeRunner, url: str = "git@github.com:julian-perge/agent-skills.git"
+) -> FakeRunner:
     return runner.on("git", "remote", "get-url", "origin", stdout=url + "\n")

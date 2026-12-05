@@ -75,23 +75,6 @@ test('a directory named after an Object.prototype key is not exempt from section
   assert.equal(errors.filter(e => /Missing required section/.test(e)).length, 5);
 });
 
-test('a genuinely allowlisted skill is still exempt', () => {
-  const content = [
-    '---',
-    'name: using-agent-skills',
-    'description: Routes to other skills. Use when choosing one.',
-    '---',
-    '',
-    'no sections here',
-    '',
-  ].join('\n');
-
-  const { errors, exempt } = lintSkillContent('using-agent-skills', content, KNOWN);
-
-  assert.equal(exempt, true);
-  assert.deepEqual(errors.filter(e => /Missing required section/.test(e)), []);
-});
-
 test('a skill claiming its own exemption without being allowlisted fails loud', () => {
   const content = withAllSections(
     ['---', 'name: alpha', 'description: Designs alphas. Use when building one.', 'exempt: sections', '---'].join('\n')
@@ -743,7 +726,7 @@ test('a skill with frontmatter comments and nested metadata passes validation', 
 function personaFile({ name = 'code-reviewer', description = 'Reviews changes. Use before merging.', body } = {}) {
   const fm = ['---', name === null ? null : `name: ${name}`, description === null ? null : `description: ${description}`, '---']
     .filter(l => l !== null).join('\n');
-  return `${fm}\n\n${body ?? '# Persona\n\n## Rules\n\nBe precise.\n\n## Composition\n\n- **Invoke via:** `/ship`.\n'}`;
+  return `${fm}\n\n${body ?? '# Persona\n\n## Rules\n\nBe precise.\n\n## Composition\n\n- **Invoke via:** `/review`.\n'}`;
 }
 
 test('a conforming persona produces no errors', () => {
@@ -782,7 +765,7 @@ test('persona: the Composition section is required', () => {
 
 test('persona: Composition must be the last section', () => {
   const { errors } = lintPersonaContent('code-reviewer', personaFile({
-    body: '# Persona\n\n## Composition\n\n- **Invoke via:** `/ship`.\n\n## Output Format\n\nA report.\n',
+    body: '# Persona\n\n## Composition\n\n- **Invoke via:** `/review`.\n\n## Output Format\n\nA report.\n',
   }));
   assert.equal(errors.length, 1);
   assert.match(errors[0], /must be the last section, but "## Output Format" follows it/);
@@ -790,13 +773,13 @@ test('persona: Composition must be the last section', () => {
 
 test('persona: a heading inside a fenced example after Composition is not a later section', () => {
   const body = [
-    '# Persona', '', '## Composition', '', '- **Invoke via:** `/ship`. Report in this shape:', '',
+    '# Persona', '', '## Composition', '', '- **Invoke via:** `/review`. Report in this shape:', '',
     '```markdown', '## Review: [title]', 'Findings…', '```', '',
   ].join('\n');
   assert.deepEqual(lintPersonaContent('code-reviewer', personaFile({ body })).errors, []);
 });
 
 test('persona: the Composition heading match is case-insensitive and tolerates trailing spaces', () => {
-  const body = '# Persona\n\n## composition   \n\n- **Invoke via:** `/ship`.\n';
+  const body = '# Persona\n\n## composition   \n\n- **Invoke via:** `/review`.\n';
   assert.deepEqual(lintPersonaContent('code-reviewer', personaFile({ body })).errors, []);
 });

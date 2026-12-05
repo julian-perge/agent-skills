@@ -1,0 +1,7 @@
+version = 1
+revision = 5
+requires-python = ">=3.15"
+
+[[package]]
+name = "agent-skills-cli"
+source = { editable = "." }

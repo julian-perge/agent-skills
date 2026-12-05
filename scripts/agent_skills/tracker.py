@@ -1,5 +1,5 @@
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 SPEC_LINE = re.compile(r"^[\s*_>-]*spec\b[^\n]*?(spec/[\w./-]+?\.md)", re.IGNORECASE | re.MULTILINE)
@@ -9,7 +9,9 @@ CLOSES = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#(\d+)\b",
 BRANCH_NUMBER = re.compile(r"^[\w.-]+/(\d+)-")
 TASK_REF = re.compile(r"\(#(\d+)\)\s*$")
 STANDARD_FILES = ("CODING_STANDARDS.md", "AGENTS.md", "CLAUDE.md")
-NOT_FOR_SPEC = frozenset({"ready-for-agent", "ready-for-human", "needs-info", "needs-triage", "wontfix"})
+NOT_FOR_SPEC = frozenset(
+    {"ready-for-agent", "ready-for-human", "needs-info", "needs-triage", "wontfix"}
+)
 DECISION_LINE = re.compile(r"[#*\s]*decisions\b", re.IGNORECASE)
 AC_HEADING = re.compile(r"\s*(?:#{1,4}\s+|\*\*\s*)acceptance criteria", re.IGNORECASE)
 AC_SECTION_END = re.compile(r"\s*(?:#{1,6}\s|\*\*)")
@@ -42,7 +44,9 @@ def frontier(subs: Sequence[SubIssue]) -> Frontier:
     open_subs = [s for s in subs if s.state == "OPEN"]
     if not open_subs:
         return Frontier(None, f"all {len(subs)} sub-issues are closed")
-    ready = [s.number for s in open_subs if ready_to_build(s.labels, bool(s.assignees), s.open_blockers)]
+    ready = [
+        s.number for s in open_subs if ready_to_build(s.labels, bool(s.assignees), s.open_blockers)
+    ]
     if ready:
         return Frontier(min(ready))
     counts = (
@@ -51,7 +55,9 @@ def frontier(subs: Sequence[SubIssue]) -> Frontier:
         (sum(1 for s in open_subs if s.assignees), "assigned"),
     )
     found = ", ".join(f"{count} {what}" for count, what in counts if count)
-    return Frontier(None, f"no open sub-issue is ready-for-agent, unblocked and unassigned: {found}")
+    return Frontier(
+        None, f"no open sub-issue is ready-for-agent, unblocked and unassigned: {found}"
+    )
 
 
 @dataclass(frozen=True)
@@ -70,7 +76,7 @@ class Comment:
 
 def is_decision(body: str) -> bool:
     """Whether a comment records decisions, which `agent-skills decide` marks by its first line."""
-    return DECISION_LINE.match(body.split("\n", 1)[0]) is not None
+    return DECISION_LINE.prefixmatch(body.split("\n", 1)[0]) is not None
 
 
 @dataclass(frozen=True)
@@ -81,18 +87,21 @@ class Box:
 
 
 def ac_boxes(body: str) -> tuple[Box, ...] | None:
-    """The checkboxes under the first Acceptance criteria heading, or None when the body has no such heading."""
+    """The checkboxes under the first Acceptance criteria heading.
+
+    None when the body has no such heading.
+    """
     lines = body.splitlines(keepends=True)
-    start = next((i for i, line in enumerate(lines) if AC_HEADING.match(line)), None)
+    start = next((i for i, line in enumerate(lines) if AC_HEADING.prefixmatch(line)), None)
     if start is None:
         return None
     boxes = []
     for i in range(start + 1, len(lines)):
-        if AC_SECTION_END.match(lines[i]):
+        if AC_SECTION_END.prefixmatch(lines[i]):
             break
-        match = AC_BOX.match(lines[i])
+        match = AC_BOX.prefixmatch(lines[i])
         if match:
-            boxes.append(Box(i, match.group(1) != " ", lines[i][match.end():].rstrip("\r\n")))
+            boxes.append(Box(i, match.group(1) != " ", lines[i][match.end() :].rstrip("\r\n")))
     return tuple(boxes)
 
 
@@ -100,8 +109,12 @@ def tick_boxes(body: str, boxes: Sequence[Box], indexes: Sequence[int]) -> str:
     lines = body.splitlines(keepends=True)
     for index in indexes:
         line = lines[boxes[index - 1].line]
-        mark = AC_BOX.match(line).start(1)
-        lines[boxes[index - 1].line] = line[:mark] + ("x" if line[mark] == " " else line[mark]) + line[mark + 1:]
+        found = AC_BOX.prefixmatch(line)
+        assert found is not None, f"line {boxes[index - 1].line} is not a checkbox"
+        mark = found.start(1)
+        lines[boxes[index - 1].line] = (
+            line[:mark] + ("x" if line[mark] == " " else line[mark]) + line[mark + 1 :]
+        )
     return "".join(lines)
 
 
@@ -144,7 +157,7 @@ def first_spec_path(text: str) -> str | None:
 
 
 def spec_number(path: str) -> int | None:
-    match = SPEC_NUMBER.match(path)
+    match = SPEC_NUMBER.prefixmatch(path)
     return int(match[1]) if match else None
 
 
@@ -206,7 +219,7 @@ def pr_task(closing: Sequence[int], body: str, head: str) -> TaskMatch:
     closes = CLOSES.search(body)
     if closes:
         return TaskMatch(int(closes[1]), "body")
-    branch = BRANCH_NUMBER.match(head)
+    branch = BRANCH_NUMBER.prefixmatch(head)
     if branch:
         return TaskMatch(int(branch[1]), "branch name", guess=True)
     return TaskMatch(None, "none")
@@ -239,16 +252,25 @@ def task_refs(subjects: Sequence[str]) -> frozenset[int]:
     return frozenset(int(match[1]) for subject in subjects if (match := TASK_REF.search(subject)))
 
 
-# In /build auto every task lands on one branch and stays open until its pull request merges, so a blocker counts as done when a commit on that branch ends its subject with (#<blocker>). on_branch is None outside auto mode, where every open blocker refuses the claim.
+# In /build auto every task lands on one branch and stays open until its pull request merges, so a
+# blocker counts as done when a commit on that branch ends its subject with (#<blocker>). on_branch
+# is None outside auto mode, where every open blocker refuses the claim.
 def claim_refusal(issue: Issue, me: str, on_branch: frozenset[int] | None = None) -> str | None:
     if issue.state != "OPEN":
         return f"#{issue.number} is closed."
     others = [login for login in issue.assignees if login != me]
     if others:
         return f"#{issue.number} is assigned to {', '.join(f'@{login}' for login in others)}."
-    blockers = [f"#{b.number}" for b in issue.blockers if b.state == "OPEN" and b.number not in (on_branch or ())]
+    blockers = [
+        f"#{b.number}"
+        for b in issue.blockers
+        if b.state == "OPEN" and b.number not in (on_branch or ())
+    ]
     if blockers and on_branch is not None:
-        return f"#{issue.number} has open blockers with no commit on this branch: {', '.join(blockers)}."
+        return (
+            f"#{issue.number} has open blockers with no commit on this branch: "
+            f"{', '.join(blockers)}."
+        )
     if blockers:
         return f"#{issue.number} has open blockers: {', '.join(blockers)}."
     return None
@@ -268,7 +290,13 @@ class TrackerIssue:
     open_pull_requests: tuple[int, ...] = ()
 
     def lookup(self) -> Issue:
-        return Issue(self.number, self.title, body=self.body, parent_number=self.parent_number, parent_body=self.parent_body)
+        return Issue(
+            self.number,
+            self.title,
+            body=self.body,
+            parent_number=self.parent_number,
+            parent_body=self.parent_body,
+        )
 
 
 @dataclass(frozen=True)
@@ -306,7 +334,9 @@ class Groups:
     idea: tuple[IssueRow, ...] = ()
 
 
-def review_rows(pulls: Sequence[OpenPull], issues: Sequence[TrackerIssue], spec_files: frozenset[str]) -> tuple[ReviewRow, ...]:
+def review_rows(
+    pulls: Sequence[OpenPull], issues: Sequence[TrackerIssue], spec_files: frozenset[str]
+) -> tuple[ReviewRow, ...]:
     by_number = {issue.number: issue for issue in issues}
     rows = []
     for pull in sorted((p for p in pulls if not p.draft), key=lambda p: (p.created_at, p.number)):
@@ -320,7 +350,10 @@ def review_rows(pulls: Sequence[OpenPull], issues: Sequence[TrackerIssue], spec_
 
 
 def is_buildable(issue: TrackerIssue) -> bool:
-    return ready_to_build(issue.labels, issue.assigned, issue.open_blockers) and not issue.open_pull_requests
+    return (
+        ready_to_build(issue.labels, issue.assigned, issue.open_blockers)
+        and not issue.open_pull_requests
+    )
 
 
 def specs_by_issue(spec_files: frozenset[str]) -> dict[int, list[str]]:
@@ -332,26 +365,38 @@ def specs_by_issue(spec_files: frozenset[str]) -> dict[int, list[str]]:
     return grouped
 
 
-def plan_candidates(pulls: Sequence[OpenPull], issues: Sequence[TrackerIssue], spec_files: frozenset[str]) -> list[int]:
+def plan_candidates(
+    pulls: Sequence[OpenPull], issues: Sequence[TrackerIssue], spec_files: frozenset[str]
+) -> list[int]:
     taken = {row.task.number for row in review_rows(pulls, issues, spec_files)}
     with_specs = specs_by_issue(spec_files)
-    return sorted(i.number for i in issues if i.number in with_specs and i.number not in taken and not is_buildable(i))
+    return sorted(
+        i.number
+        for i in issues
+        if i.number in with_specs and i.number not in taken and not is_buildable(i)
+    )
 
 
 def frontier_marks(issues: Sequence[TrackerIssue], build: Sequence[TrackerIssue]) -> set[int]:
     lowest: dict[int, int] = {}
     for issue in issues:
-        if issue.parent_number is not None and ready_to_build(issue.labels, issue.assigned, issue.open_blockers):
-            lowest[issue.parent_number] = min(lowest.get(issue.parent_number, issue.number), issue.number)
+        if issue.parent_number is not None and ready_to_build(
+            issue.labels, issue.assigned, issue.open_blockers
+        ):
+            lowest[issue.parent_number] = min(
+                lowest.get(issue.parent_number, issue.number), issue.number
+            )
     build_numbers = {issue.number for issue in build}
-    return {n for n in lowest.values() if n in build_numbers} | {i.number for i in build if i.parent_number is None}
+    return {n for n in lowest.values() if n in build_numbers} | {
+        i.number for i in build if i.parent_number is None
+    }
 
 
 def group(
     pulls: Sequence[OpenPull],
     issues: Sequence[TrackerIssue],
     spec_files: frozenset[str],
-    sub_issue_bodies: dict[int, Sequence[str]],
+    sub_issue_bodies: Mapping[int, Sequence[str]],
 ) -> Groups:
     ordered = sorted(issues, key=lambda i: i.number)
     review = review_rows(pulls, issues, spec_files)
@@ -359,7 +404,10 @@ def group(
 
     buildable = [i for i in ordered if i.number not in placed and is_buildable(i)]
     marks = frontier_marks(issues, buildable)
-    build = sorted((IssueRow(i.number, i.title, frontier=i.number in marks) for i in buildable), key=lambda r: (not r.frontier, r.number))
+    build = sorted(
+        (IssueRow(i.number, i.title, frontier=i.number in marks) for i in buildable),
+        key=lambda r: (not r.frontier, r.number),
+    )
     placed |= {row.number for row in build}
 
     with_specs = specs_by_issue(spec_files)
@@ -368,7 +416,11 @@ def group(
         if issue.number in placed or issue.number not in with_specs:
             continue
         bodies = sub_issue_bodies.get(issue.number, ())
-        plan += [IssueRow(issue.number, issue.title, spec=path) for path in with_specs[issue.number] if not any(path in body for body in bodies)]
+        plan += [
+            IssueRow(issue.number, issue.title, spec=path)
+            for path in with_specs[issue.number]
+            if not any(path in body for body in bodies)
+        ]
     placed |= {row.number for row in plan}
 
     spec = [
@@ -382,7 +434,11 @@ def group(
     ]
     placed |= {row.number for row in spec}
 
-    idea = [IssueRow(i.number, i.title) for i in ordered if i.number not in placed and "needs-triage" in i.labels]
+    idea = [
+        IssueRow(i.number, i.title)
+        for i in ordered
+        if i.number not in placed and "needs-triage" in i.labels
+    ]
     return Groups(review, tuple(build), tuple(plan), tuple(spec), tuple(idea))
 
 

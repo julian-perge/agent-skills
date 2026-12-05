@@ -16,7 +16,9 @@ class DoctorVerbTest(unittest.TestCase):
         self.root = Path(self.checkout.name)
 
     def run_doctor(self) -> tuple[int, str, str, FakeRunner]:
-        runner = FakeRunner().on("git", "rev-parse", "--show-toplevel", stdout=self.checkout.name + "\n")
+        runner = FakeRunner().on(
+            "git", "rev-parse", "--show-toplevel", stdout=self.checkout.name + "\n"
+        )
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
             code = cli.main(["doctor"], runner)
@@ -49,7 +51,17 @@ class DoctorVerbTest(unittest.TestCase):
     def test_agents_file_without_claude_file_passes_with_a_note(self) -> None:
         self.write("AGENTS.md", "# Agents\n")
         code, out, err, _ = self.run_doctor()
-        self.assertEqual((code, out, err), (0, "No CLAUDE.md in this repo or its parent folders, so Claude Code reads AGENTS.md itself.\n", ""))
+        self.assertEqual(
+            (code, out, err),
+            (
+                0,
+                (
+                    "No CLAUDE.md in this repo or its parent folders, so Claude Code reads "
+                    "AGENTS.md itself.\n"
+                ),
+                "",
+            ),
+        )
 
     def test_claude_file_in_a_parent_folder_fails(self) -> None:
         repo = self.root / "repo"
@@ -71,8 +83,16 @@ class DoctorVerbTest(unittest.TestCase):
         self.assertIn("Create CLAUDE.md with the line `@AGENTS.md`.", err)
 
     def test_claude_file_without_the_import_fails(self) -> None:
-        err = self.assert_fails("# Claude\n\nRead AGENTS.md.\n@AGENTS.md.bak\n@/AGENTS.md\nmail@AGENTS.md\n")
-        self.assertIn("CLAUDE.md does not import AGENTS.md. When CLAUDE.md exists, Claude Code reads it instead of AGENTS.md", err)
+        err = self.assert_fails(
+            "# Claude\n\nRead AGENTS.md.\n@AGENTS.md.bak\n@/AGENTS.md\nmail@AGENTS.md\n"
+        )
+        self.assertIn(
+            (
+                "CLAUDE.md does not import AGENTS.md. When CLAUDE.md exists, Claude Code "
+                "reads it instead of AGENTS.md"
+            ),
+            err,
+        )
         self.assertIn("Add the line `@AGENTS.md` to CLAUDE.md", err)
 
     def test_import_line_with_surrounding_whitespace_passes(self) -> None:
@@ -113,7 +133,10 @@ class DoctorVerbTest(unittest.TestCase):
         self.write("AGENTS.md", "# Agents\n")
         (self.root / "CLAUDE.md").symlink_to("AGENTS.md")
         code, out, err, _ = self.run_doctor()
-        self.assertEqual((code, out, err), (0, "CLAUDE.md is a link to AGENTS.md, so Claude Code reads AGENTS.md.\n", ""))
+        self.assertEqual(
+            (code, out, err),
+            (0, "CLAUDE.md is a link to AGENTS.md, so Claude Code reads AGENTS.md.\n", ""),
+        )
 
     def test_claude_link_to_another_file_without_the_import_fails(self) -> None:
         self.write("OTHER.md", "# Other\n")
@@ -137,7 +160,10 @@ class DoctorVerbTest(unittest.TestCase):
         (self.root / ".claude").mkdir()
         (self.root / ".claude" / "CLAUDE.md").symlink_to("../AGENTS.md")
         code, out, err, _ = self.run_doctor()
-        self.assertEqual((code, out, err), (0, ".claude/CLAUDE.md is a link to AGENTS.md, so Claude Code reads AGENTS.md.\n", ""))
+        self.assertEqual(
+            (code, out, err),
+            (0, ".claude/CLAUDE.md is a link to AGENTS.md, so Claude Code reads AGENTS.md.\n", ""),
+        )
 
     def test_import_in_either_claude_file_passes(self) -> None:
         self.write("CLAUDE.md", "# Claude\n")
@@ -159,7 +185,7 @@ class DoctorVerbTest(unittest.TestCase):
 
     def test_run_from_a_subdirectory_checks_the_checkout_root(self) -> None:
         (self.root / "sub").mkdir()
-        here = os.getcwd()
+        here = str(Path.cwd())
         os.chdir(self.root / "sub")
         self.addCleanup(os.chdir, here)
         self.assert_passes("@AGENTS.md\n")

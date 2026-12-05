@@ -56,7 +56,9 @@ class ExitCodeTest(TmpdirCase):
         self.assertIn("exit 127 after ", out)
 
     def test_signal_gives_128_plus_signal(self) -> None:
-        code, out, _ = self.run_cli("--", PYTHON, "-c", "import os, signal; os.kill(os.getpid(), signal.SIGTERM)")
+        code, out, _ = self.run_cli(
+            "--", PYTHON, "-c", "import os, signal; os.kill(os.getpid(), signal.SIGTERM)"
+        )
         self.assertEqual(code, 143)
         self.assertIn("exit 143 after ", out)
 
@@ -74,7 +76,9 @@ class ExitCodeTest(TmpdirCase):
         self.assertIn("--tail", err)
 
     def test_command_runs_without_a_shell(self) -> None:
-        code, out, _ = self.run_cli("--", PYTHON, "-c", "import sys; print(sys.argv[1:])", "$HOME", "a b")
+        code, out, _ = self.run_cli(
+            "--", PYTHON, "-c", "import sys; print(sys.argv[1:])", "$HOME", "a b"
+        )
         self.assertEqual(code, 0)
         self.assertIn("['$HOME', 'a b']", out)
 
@@ -84,17 +88,28 @@ class LogTest(TmpdirCase):
         code, out, _ = self.run_cli("--name", "Unit Tests", "--", "true")
         self.assertEqual(code, 0)
         log = self.log_of(out)
-        self.assertEqual(log.parent, Path(self.tmp.name) / "agent-skills" / "runs" / "blender-addon")
+        self.assertEqual(
+            log.parent, Path(self.tmp.name) / "agent-skills" / "runs" / "blender-addon"
+        )
         self.assertRegex(log.name, r"^\d{8}-\d{6}-unit-tests\.log$")
         self.assertTrue(log.is_file())
 
     def test_outside_a_repo_the_folder_is_norepo(self) -> None:
-        runner = FakeRunner().on("git", "rev-parse", "--show-toplevel", returncode=128, stderr="fatal: not a git repository")
+        runner = FakeRunner().on(
+            "git",
+            "rev-parse",
+            "--show-toplevel",
+            returncode=128,
+            stderr="fatal: not a git repository",
+        )
         _, out, _ = self.run_cli("--", "true", runner=runner)
         self.assertEqual(self.log_of(out).parent.name, "norepo")
 
     def test_log_is_ansi_free_merged_and_in_order(self) -> None:
-        script = "import sys; print('\\x1b[31mred\\x1b[0m', flush=True); print('to stderr', file=sys.stderr, flush=True); print('last')"
+        script = (
+            "import sys; print('\\x1b[31mred\\x1b[0m', flush=True); print('to stderr', "
+            "file=sys.stderr, flush=True); print('last')"
+        )
         _, out, _ = self.run_cli("--", PYTHON, "-c", script)
         self.assertEqual(self.log_of(out).read_text().splitlines(), ["red", "to stderr", "last"])
 
@@ -108,13 +123,21 @@ class LogTest(TmpdirCase):
         self.assertNotEqual(self.log_of(first), self.log_of(second))
 
     def test_log_can_be_read_while_the_command_runs(self) -> None:
-        script = "import time; print('first', flush=True); time.sleep(1.5); print('second', flush=True)"
-        wrapper = subprocess.Popen([PYTHON, str(LAUNCHER), "run", "--", PYTHON, "-c", script], stdout=subprocess.PIPE, text=True)
+        script = (
+            "import time; print('first', flush=True); time.sleep(1.5); print('second', flush=True)"
+        )
+        wrapper = subprocess.Popen(
+            [PYTHON, str(LAUNCHER), "run", "--", PYTHON, "-c", script],
+            stdout=subprocess.PIPE,
+            text=True,
+        )
         try:
             assert wrapper.stdout is not None
             log = self.log_of(wrapper.stdout.readline())
             deadline = time.monotonic() + 5
-            while time.monotonic() < deadline and "first" not in (log.read_text() if log.exists() else ""):
+            while time.monotonic() < deadline and "first" not in (
+                log.read_text() if log.exists() else ""
+            ):
                 time.sleep(0.02)
             self.assertIsNone(wrapper.poll(), "the command ended before the log was read")
             self.assertEqual(log.read_text().splitlines(), ["first"])
@@ -124,12 +147,21 @@ class LogTest(TmpdirCase):
         self.assertEqual(log.read_text().splitlines(), ["first", "second"])
 
     def test_signal_reaches_the_command(self) -> None:
-        script = "import signal, sys, time; signal.signal(signal.SIGTERM, lambda *a: sys.exit(7)); print('ready', flush=True); time.sleep(10)"
-        wrapper = subprocess.Popen([PYTHON, str(LAUNCHER), "run", "--", PYTHON, "-c", script], stdout=subprocess.PIPE, text=True)
+        script = (
+            "import signal, sys, time; signal.signal(signal.SIGTERM, lambda *a: sys.exit(7)); "
+            "print('ready', flush=True); time.sleep(10)"
+        )
+        wrapper = subprocess.Popen(
+            [PYTHON, str(LAUNCHER), "run", "--", PYTHON, "-c", script],
+            stdout=subprocess.PIPE,
+            text=True,
+        )
         assert wrapper.stdout is not None
         log = self.log_of(wrapper.stdout.readline())
         deadline = time.monotonic() + 5
-        while time.monotonic() < deadline and "ready" not in (log.read_text() if log.exists() else ""):
+        while time.monotonic() < deadline and "ready" not in (
+            log.read_text() if log.exists() else ""
+        ):
             time.sleep(0.02)
         wrapper.send_signal(signal.SIGTERM)
         out, _ = wrapper.communicate(timeout=10)
@@ -157,10 +189,18 @@ class OutputTest(TmpdirCase):
 
 class LabelTest(unittest.TestCase):
     def test_name_wins(self) -> None:
-        self.assertEqual(run.label(["uv", "run", "pytest"], "Blender pick tests"), "blender-pick-tests")
+        self.assertEqual(
+            run.label(["uv", "run", "pytest"], "Blender pick tests"), "blender-pick-tests"
+        )
 
     def test_first_two_words_without_env_assignments_and_paths(self) -> None:
-        command = ["env", "BLENDER_USER_RESOURCES=/tmp/profile", "scripts/test-blender.sh", "-k", "pick"]
+        command = [
+            "env",
+            "BLENDER_USER_RESOURCES=/tmp/profile",
+            "scripts/test-blender.sh",
+            "-k",
+            "pick",
+        ]
         self.assertEqual(run.label(command, None), "test-blender-sh-k")
 
     def test_plain_command(self) -> None:

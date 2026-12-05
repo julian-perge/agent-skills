@@ -36,9 +36,7 @@
         "prompt": "Trace this request across our services"
       },
       {
-        "prompt": "Simplify this clever one-liner into readable code",
-        "owner": "code-simplification"
-      },
+        "prompt": "Simplify this clever one-liner into readable code"      },
       {
         "prompt": "Break the approved spec into ordered implementation tasks",
         "owner": "planning-and-task-breakdown"

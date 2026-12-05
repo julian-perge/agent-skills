@@ -5,7 +5,7 @@ Source spec: spec/helpers-stage-contract.md. Plan: [tasks/plan.md](plan.md).
 Shared commands (from the map):
 
 ```
-Unit tests:   PYTHONPATH=scripts python3 -m unittest discover -s scripts/agent_skills/tests
+Unit tests:   uv run python -m unittest discover -s scripts/agent_skills/tests
 Fork checks:  node scripts/validate-skills.js && node scripts/validate-commands.js && node scripts/validate-reference-links.js && node scripts/validate-artifact-paths.js && node scripts/run-evals.js --min-rank1 95
 Plugin check: claude plugin validate .
 ```

@@ -28,7 +28,7 @@ A new project is the best-case scenario: there's no legacy behavior to preserve,
 ### Day 0 | Install and wire up
 
 1. Install the pack (`npx skills add addyosmani/agent-skills`, or the native integration for your tool, see [getting-started.md](getting-started.md)).
-2. If the host has no native skill router, load `using-agent-skills` (the meta-skill) so the agent can route work to the right skill on its own. On hosts with native routing, install the individual skills and do not preload the meta-skill as always-on context.
+2. If the host has no native skill router, start each stage with its command (`/spec`, `/plan`, `/build`, `/review`) or with `agent-skills brief <stage> <n>`. Each names the skill of its stage. On hosts with native routing, install the individual skills and let the host pick them.
 3. Add a short project rules file (`CLAUDE.md`, `.cursorrules`, etc.) with your stack, commands, and boundaries.
 
 ### Day 0 | Define before you build
@@ -38,9 +38,8 @@ Run the lifecycle in order for the project's first real feature:
 ```
 /spec   →  SPEC.md            (spec-driven-development)
 /plan   →  tasks/plan.md      (planning-and-task-breakdown)
-/build  →  every task, one slice at a time (incremental-implementation + test-driven-development)
+/build  →  every task, one slice at a time (incremental-implementation, plus test-driven-development for code)
 /review →  before every merge  (code-review-and-quality)
-/ship   →  when going live     (shipping-and-launch)
 ```
 
 `/build` runs the whole plan, which is a good fit for greenfield: every task still runs test-driven and commits individually. The spec and plan artifacts (`SPEC.md`, `tasks/`) are living documents, keep them in version control while the work is in flight. If the feature spans more than one session, those files are also the handoff, see [working across sessions](getting-started.md#working-across-sessions).
@@ -48,21 +47,17 @@ Run the lifecycle in order for the project's first real feature:
 ### From the start, treat these as always-on
 
 - **test-driven-development**, coverage debt is cheapest to avoid at zero.
-- **security-and-hardening**, auth, input validation, and secrets handling are structural; bolting them on later is a migration project.
 - **documentation-and-adrs**, the first architectural decisions are exactly the ones nobody will remember the _why_ of in two years. An ADR now prevents the brownfield archaeology described in Path B.
 
 ### Add as the project grows
 
 | When                                | Load                                                          |
 | ----------------------------------- | ------------------------------------------------------------- |
-| First UI work                       | `frontend-ui-engineering` (+ `browser-testing-with-devtools`) |
-| First production deploy             | `shipping-and-launch`    |
-| Performance requirements appear     | `performance-optimization`                                    |
 
 ### Greenfield anti-patterns
 
 - **Skipping `/spec` because "it's just a prototype."** Prototypes become products. The spec is the cheapest artifact you'll ever write for this codebase.
-- **Loading all 18 skills into every session.** It wastes context and dilutes the ones that matter. Load by phase; let the host's native router or `using-agent-skills` route, but not both.
+- **Loading all 8 skills into every session.** It wastes context and dilutes the ones that matter. Load by phase: let the host's native router or the stage commands pick the skill.
 - **Deferring observability until "there's something to observe."** Instrument as you build, retrofitting structured logging is a Path B problem you're choosing to create.
 
 ---
@@ -77,26 +72,19 @@ Goal: the agent understands the codebase before it modifies anything.
 
 1. **The project rules file first.** Write it describing the real conventions, the ones in the code, not the ones in the wiki. Include build/test commands, directory meaning, known landmines ("don't touch `legacy/billing`, it has no tests and three known workarounds").
 2. **`code-review-and-quality` on incoming changes.** Reviewing is zero-risk and immediately valuable: the five-axis review and its severity labels (which separate what blocks a merge, Critical and Required, from what doesn't) work on any PR regardless of the codebase's state.
-3. **`debugging-and-error-recovery` for the bugs you were fixing anyway.** The five-step triage (reproduce → localize → reduce → fix → guard) shines in unfamiliar code, and the "guard" step starts building the regression suite you don't have.
-4. **`doubt-driven-development` as a safety net.** Legacy code is exactly the "unfamiliar code, high cost of being wrong" scenario this skill targets. Adversarial fresh-context review of the agent's claims about how the legacy system works catches confident hallucinations before they become commits.
 
 ### Phase 2 | Tests before change
 
 Goal: every area the agent will touch gets a safety net first.
 
 - **`test-driven-development`, applied selectively.** Don't aim for global coverage; aim for coverage _where change is planned_. For untested legacy behavior, write characterization tests, tests that pin down what the code currently does, right or wrong, before any modification. The Beyonce Rule applies: if the agent liked a behavior enough to depend on it, it should have put a test on it.
-- **`code-simplification` on the worst hotspots.** Chesterton's Fence is the operative principle: the skill forces the agent to understand _why_ code exists before removing it. Behavior-preserving simplification plus characterization tests is the lowest-risk way to make legacy code changeable.
+- **The built-in `/simplify` of Claude Code on the worst hotspots.** Write the characterization tests first. Behavior-preserving simplification plus characterization tests is the lowest-risk way to make legacy code changeable.
 
 ### Phase 3 | New work runs the full lifecycle
 
 Goal: two-speed adoption, legacy code stays under the Phase 1–2 regime; **new features get the greenfield treatment**.
 
 - New feature in the old codebase? `/spec → /plan → /build → /review`. The spec's boundaries section is where you declare what legacy surface the feature may and may not touch.
-- **`security-and-hardening` as an audit, then a gate.** Run it once across the existing attack surface (auth, input handling, dependencies, the dependency audit alone usually pays for the exercise), file what you find, then enforce it on new changes.
-
-### Phase 4 | Pay down, deprecate, observe
-
-- **`performance-optimization`** when regressions matter, its measure-first rule prevents the classic legacy trap of optimizing code that was never the bottleneck.
 
 ### Brownfield anti-patterns
 
@@ -109,11 +97,11 @@ Goal: two-speed adoption, legacy code stays under the Phase 1–2 regime; **new 
 
 ## The two paths converge
 
-Both end in the same steady state: `/spec → /plan → /build → /review → /ship` for new work, always-on TDD and git discipline, review gates before merge, and skills loaded by phase rather than in bulk. Greenfield gets there in days; brownfield gets there in a quarter, and the difference is exactly the safety nets (context, characterization tests, boundaries) that the old codebase never had.
+Both end in the same steady state: `/spec → /plan → /build → /review` and `agent-skills land` for new work, always-on TDD and git discipline, review gates before merge, and skills loaded by phase rather than in bulk. Greenfield gets there in days; brownfield gets there in a quarter, and the difference is exactly the safety nets (context, characterization tests, boundaries) that the old codebase never had.
 
 |                        | Greenfield                     | Brownfield                               |
 | ---------------------- | ------------------------------ | ---------------------------------------- |
-| First skill loaded     | Native router, or `using-agent-skills` + `/spec` | Project rules file                       |
+| First skill loaded     | Native router, or `/spec` | Project rules file                       |
 | First value delivered  | Spec'd, tested first feature   | Zero-risk reviews and safer bug fixes    |
 | TDD posture            | Universal from commit one      | Selective: tests where change is planned |
 | Refactoring rule       | Rare (little to refactor)      | Characterization tests first, always     |

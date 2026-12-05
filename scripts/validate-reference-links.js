@@ -9,8 +9,8 @@
  * the skill's own directory, which is two levels below the root. All 18 links
  * across 11 skills resolved to files that do not exist, in the repo and in
  * every plugin-install layout (~/.claude/plugins/cache/..., ~/.codex/...).
- * Agents that followed the guidance — for example using-agent-skills pointing
- * at the Definition of Done — hit a file-not-found and stalled.
+ * Agents that followed the guidance, for example a skill pointing at the
+ * Definition of Done, hit a file-not-found and stalled.
  *
  * Nothing else in CI catches this: validate-artifact-paths.js is scoped to
  * spec/plan/todo artifacts and is explicitly not a general markdown linter.

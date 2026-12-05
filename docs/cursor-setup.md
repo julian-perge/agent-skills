@@ -42,7 +42,6 @@ your-project/
 │   ├── rules/                    # Short .mdc policies (yours)
 │   │   └── agent-skills.mdc      # Optional: “use project skills” pointer
 │   └── skills/                   # What Cursor Agent loads
-│       ├── using-agent-skills/
 │       ├── test-driven-development/
 │       ├── code-review-and-quality/
 │       └── …                     # Synced from agent-skills + your own skills
@@ -101,10 +100,9 @@ alwaysApply: true
 
 Before non-trivial technical work:
 
-1. Route via `.cursor/skills/using-agent-skills/SKILL.md`.
-2. Read and follow the matching skill under `.cursor/skills/<name>/SKILL.md`.
-3. Open `reference.md` in that folder when the skill links to it.
-4. Prefer project skills over guessing; user does not need to say "read skill" each time.
+1. Read and follow the matching skill under `.cursor/skills/<name>/SKILL.md`.
+2. Open `reference.md` in that folder when the skill links to it.
+3. Prefer project skills over guessing; user does not need to say "read skill" each time.
 ```
 
 Add **separate** `.mdc` files for repo-specific standards (style, language, stack), keeping each file focused.
@@ -143,10 +141,10 @@ Project skills in `.cursor/skills/` take precedence for **this** repo’s workfl
 
 ## How agents should use skills
 
-1. **Discover** — `using-agent-skills` maps task phase → skill name.
+1. **Discover**: the phase-to-skill map below gives the skill name.
 2. **Read** — full process in `.cursor/skills/<name>/SKILL.md`.
 3. **Deep dive** — `reference.md`, `references/*.md`, or linked checklists when the skill says so.
-4. **Combine** — e.g. `incremental-implementation` + `frontend-ui-engineering` for a UI slice.
+4. **Combine** — e.g. `incremental-implementation` + `test-driven-development` for a feature slice.
 
 Explicit user phrases (“follow TDD”, “use code-review-and-quality”) still help if the agent drifts.
 
@@ -156,14 +154,9 @@ Explicit user phrases (“follow TDD”, “use code-review-and-quality”) stil
 |----------|--------|
 | Clarifying requirements | `interview-me`, `idea-refine`, `spec-driven-development` |
 | Planning tasks | `planning-and-task-breakdown` |
-| Implementing | `incremental-implementation`, `frontend-ui-engineering` |
-| Testing | `test-driven-development`, `browser-testing-with-devtools` |
-| Debugging | `debugging-and-error-recovery` |
-| Reviewing | `code-review-and-quality`, `code-simplification` |
-| Security / performance | `security-and-hardening`, `performance-optimization` |
-| Ship | `shipping-and-launch` |
-
-Full tree: `skills/using-agent-skills/SKILL.md` in the repo.
+| Implementing | `incremental-implementation` |
+| Testing | `test-driven-development` |
+| Reviewing | `code-review-and-quality` |
 
 ---
 

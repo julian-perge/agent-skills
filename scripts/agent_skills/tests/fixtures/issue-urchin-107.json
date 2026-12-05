@@ -20,7 +20,10 @@
         "parent": {
           "number": 1,
           "title": "Overhaul the port's structure while keeping behavior faithful to the original",
-          "body": "As an engineer, I want to restructure urchin so each game concept sits behind one module with a small interface, while the game keeps behaving like Sonny 2 unless we decide otherwise.\n\nUntil now the goal was matching the original as closely as possible. A re-review against the ActionScript found the port has drifted in a lot of places, and an architecture review found most of the battle presentati"
+          "body": "As an engineer, I want to restructure urchin so each game concept sits behind one module with a small interface, while the game keeps behaving like Sonny 2 unless we decide otherwise.\n\nUntil now the goal was matching the original as closely as possible. A re-review against the ActionScript found the port has drifted in a lot of places, and an architecture review found most of the battle presentati",
+          "comments": {
+            "nodes": []
+          }
         },
         "subIssuesSummary": {
           "total": 62,

@@ -37,9 +37,9 @@ These are all the rules of docs/agents/workflow.md that this stage needs. Do not
 <the output of agent-skills issue 74, from its second line, with the whole body and one comment>
 ```
 
-The sections keep their order in the file and their text byte for byte. The intro loses only its `# ` title line and its first paragraph, which tells the agent to read the whole file. An intro with nothing left is skipped.
+The sections keep their order in the file and their text byte for byte, except two sections of the build and bug stages (see Section map). The intro loses only its `# ` title line and its first paragraph, which tells the agent to read the whole file. An intro with nothing left is skipped.
 
-The issue part prints the whole body, because a build needs its acceptance criteria and verification, and only the newest comment, also whole. In urchin the newest comment is often the long "Agent Brief", and a cut made every trial build run `agent-skills issue <n> --full`. With `--full`, it equals `agent-skills issue <n> --full`. For `review`, the brief prints the task issue under `# Task #<task>`, as the issue part above, then the output of `agent-skills pr <n>`, with its own cuts. The PR part comes last, so the review line stays the last line. A PR with no task gets no task part. The `gh` calls are the calls of `issue`, or of `pr` plus one `issue` call for the task. The user added the task part on 2026-11-15, because the trial review of PR #278 ran `agent-skills issue 273 --full` to read the task.
+The issue part prints the whole body, because a build needs its acceptance criteria and verification, and only the newest comment, also whole. In urchin the newest comment is often the long "Agent Brief", and a cut made every trial build run `agent-skills issue <n> --full`. With `--full`, it equals `agent-skills issue <n> --full`. For `review`, the brief prints the task issue under `# Task #<task>`, as the issue part above, then the output of `agent-skills pr <n>`, with its own cuts. The PR part comes last, so the review line stays the last line. Between the rules and the task part, `review` prints `references/workflow/review-steps.md` of the plugin whole: the steps that handle the findings, which name `agent-skills ac`, `agent-skills decide` and `agent-skills land`. It prints them with no number too. The brief reads that file from the plugin folder next to the package, so it is the only copy of the steps, and a missing file gives exit 2 with its path. The user added the steps on 2026-12-04 (issue #54), because a reviewer subagent of an unattended run gets only the brief and cannot load the user-only `/agent-skills:review` command. A PR with no task gets no task part. The `gh` calls are the calls of `issue`, or of `pr` plus one `issue` call for the task. The user added the task part on 2026-11-15, because the trial review of PR #278 ran `agent-skills issue 273 --full` to read the task.
 
 ### Section map
 
@@ -54,8 +54,17 @@ A section is a `## ` heading and the lines up to the next `## ` heading. Heading
 | `Plan`, `Labels` | plan |
 | `Build` | build, bug |
 | `Review` | review |
+| `Checks`, `Evidence` | build, bug, review |
+| `Unattended` | every stage |
 | `Earlier`, such as blender's `Earlier layout` (old spec and task paths) | no stage |
 | Any other heading, such as blender's `Commit review` | every stage |
+
+For the build and bug stages, two sections lose the items that only the main session uses, so that a one-task build loads less text before its first edit (issue #23):
+
+- **Helpers:** the table rows of `brief`, `pr`, `ac`, `land` and `next`. The `issue` row stays, because a whole-plan build reads each task with it. The build command names the other verbs it uses where it uses them.
+- **Unattended run:** the `Pre-flight`, `Queue`, `Pause`, `Subagents`, `Review`, `Merge`, `CI`, `Failed CI run`, `Land refused` and `Report` items. The main session reads the whole file and runs them.
+
+Every other row or list item stays, also an owner item such as osrs-shorts' `Owner stops`, so owner text is never dropped. An indented line goes with the item above it.
 
 An unknown heading goes to every stage, so owner text is never dropped. A known heading that is missing from the file is skipped with no note.
 
@@ -73,7 +82,7 @@ In urchin and in blender, one PR each, after the user approves: the same `## Wor
 
 ## Testing strategy
 
-Unit tests with `unittest` and the recorded `gh` responses of slice 1. For each stage, a test checks which headings of the fixture appear and in which order. One test adds an unknown heading and checks that every stage prints it. One test checks the issue part against the `issue` output, its whole body and its one comment, and one that `review` prints the task issue, then the `pr` output. One test checks that the intro loses its title and first paragraph. One test checks the exit 2 for a repo with no `workflow.md`.
+Unit tests with `unittest` and the recorded `gh` responses of slice 1. For each stage, a test checks which headings of the fixture appear and in which order. One test adds an unknown heading and checks that every stage prints it. One test checks the issue part against the `issue` output, its whole body and its one comment, and one that `review` prints the task issue, then the `pr` output. One test checks that the intro loses its title and first paragraph. One test checks the exit 2 for a repo with no `workflow.md`. For `review`, tests check that the steps come between the rules and the task, that they name `agent-skills ac` and `agent-skills decide`, that other stages do not print them, and that a missing steps file gives exit 2.
 
 ## Boundaries
 

@@ -20,8 +20,7 @@
         "prompt": "Fix the failing CI pipeline"
       },
       {
-        "prompt": "Audit the upload endpoint for vulnerabilities",
-        "owner": "security-and-hardening"
+        "prompt": "Audit the upload endpoint for vulnerabilities"
       }
     ]
   },

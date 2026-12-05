@@ -45,7 +45,7 @@ Gemini CLI and Antigravity discover skills the same way: they match `name` and `
 Google recommends omitting `temperature` for Gemini 3.x models and using `thinking_level` instead. Do not hardcode `temperature` on skills or subagents routed to 3.x models; prefer `thinking_level` and revisit this guidance as the models evolve.
 
 ```yaml
-# .gemini/agents/security-auditor.md
+# .gemini/agents/code-reviewer.md
 ---
 kind: local
 model: gemini-3-pro

@@ -11,8 +11,25 @@ from agent_skills.render import COMMENT_LIMIT, cut
 from agent_skills.tracker import is_decision
 from fakes import FakeRunner, fixture_json, fixture_text, names_repo, with_origin
 
-URCHIN_SPECS = [f"107-{name}.md" for name in "abilities capability-map hub inventory store title-slots ui-foundation victory window-shell".split()]
-BLENDER_SPECS = ["12-contact-sheet-and-runbook.md", "12-sword-flourish-test.md", "35-draynor-region-import.md"]
+URCHIN_SPECS = [
+    f"107-{name}.md"
+    for name in [
+        "abilities",
+        "capability-map",
+        "hub",
+        "inventory",
+        "store",
+        "title-slots",
+        "ui-foundation",
+        "victory",
+        "window-shell",
+    ]
+]
+BLENDER_SPECS = [
+    "12-contact-sheet-and-runbook.md",
+    "12-sword-flourish-test.md",
+    "35-draynor-region-import.md",
+]
 
 
 class CutTest(unittest.TestCase):
@@ -28,12 +45,22 @@ class CutTest(unittest.TestCase):
 
 class IsDecisionTest(unittest.TestCase):
     def test_a_first_line_that_starts_with_decisions(self) -> None:
-        for body in ("### Decisions from the review of PR #97\n\n- a", "**Decisions**\n- a", "decisions: keep it", "Decisions from the review of #97, for the later tasks of #82:"):
+        for body in (
+            "### Decisions from the review of PR #97\n\n- a",
+            "**Decisions**\n- a",
+            "decisions: keep it",
+            "Decisions from the review of #97, for the later tasks of #82:",
+        ):
             with self.subTest(body=body):
                 self.assertTrue(is_decision(body))
 
     def test_other_first_lines(self) -> None:
-        for body in ("The decisions below", "", "Decisionsmaking", "Refined this one.\nDecisions: none"):
+        for body in (
+            "The decisions below",
+            "",
+            "Decisionsmaking",
+            "Refined this one.\nDecisions: none",
+        ):
             with self.subTest(body=body):
                 self.assertFalse(is_decision(body))
 
@@ -44,7 +71,9 @@ class IssueVerbTest(unittest.TestCase):
         self.addCleanup(self.checkout.cleanup)
         (Path(self.checkout.name) / "spec" / "old").mkdir(parents=True)
 
-    def run_issue(self, fixture: str, argv: list[str], specs: list[str], runner: FakeRunner | None = None) -> tuple[int, str, FakeRunner]:
+    def run_issue(
+        self, fixture: str, argv: list[str], specs: list[str], runner: FakeRunner | None = None
+    ) -> tuple[int, str, FakeRunner]:
         for name in specs:
             (Path(self.checkout.name) / "spec" / name).write_text("# spec\n")
         (Path(self.checkout.name) / "spec" / "old" / "game-animation.md").write_text("# old\n")
@@ -56,7 +85,9 @@ class IssueVerbTest(unittest.TestCase):
         return code, out.getvalue(), runner
 
     def test_urchin_107_golden_output(self) -> None:
-        code, out, _ = self.run_issue("issue-urchin-107.json", ["--repo", "julian-perge/urchin", "issue", "107"], URCHIN_SPECS)
+        code, out, _ = self.run_issue(
+            "issue-urchin-107.json", ["--repo", "julian-perge/urchin", "issue", "107"], URCHIN_SPECS
+        )
         self.assertEqual(code, 0)
         self.assertEqual(out, fixture_text("issue-urchin-107.md"))
 
@@ -67,24 +98,36 @@ class IssueVerbTest(unittest.TestCase):
         self.assertEqual(out, fixture_text("issue-blender-35.md"))
 
     def test_urchin_107_fits_in_5000_characters(self) -> None:
-        _, out, _ = self.run_issue("issue-urchin-107.json", ["--repo", "julian-perge/urchin", "issue", "107"], URCHIN_SPECS)
+        _, out, _ = self.run_issue(
+            "issue-urchin-107.json", ["--repo", "julian-perge/urchin", "issue", "107"], URCHIN_SPECS
+        )
         self.assertLessEqual(len(out), 5000)
 
     def test_counts_come_from_the_summary_not_the_rows_read(self) -> None:
-        _, out, _ = self.run_issue("issue-urchin-107.json", ["--repo", "julian-perge/urchin", "issue", "107"], URCHIN_SPECS)
+        _, out, _ = self.run_issue(
+            "issue-urchin-107.json", ["--repo", "julian-perge/urchin", "issue", "107"], URCHIN_SPECS
+        )
         self.assertIn("- Sub-issues: 29 open of 62\n", out)
 
     def test_the_table_shows_10_rows_open_first(self) -> None:
-        _, out, _ = self.run_issue("issue-urchin-107.json", ["--repo", "julian-perge/urchin", "issue", "107"], URCHIN_SPECS)
-        rows = [line for line in out.splitlines() if re.match(r"\| #\d", line)]
+        _, out, _ = self.run_issue(
+            "issue-urchin-107.json", ["--repo", "julian-perge/urchin", "issue", "107"], URCHIN_SPECS
+        )
+        rows = [line for line in out.splitlines() if re.prefixmatch(r"\| #\d", line)]
         self.assertEqual(len(rows), 10)
         self.assertTrue(all("| OPEN |" in row for row in rows))
         self.assertIn("[cut: 4 more rows, run with --full]", out)
 
     def test_full_prints_the_whole_body_every_comment_and_every_row(self) -> None:
-        _, out, _ = self.run_issue("issue-urchin-107.json", ["--repo", "julian-perge/urchin", "issue", "107", "--full"], URCHIN_SPECS)
+        _, out, _ = self.run_issue(
+            "issue-urchin-107.json",
+            ["--repo", "julian-perge/urchin", "issue", "107", "--full"],
+            URCHIN_SPECS,
+        )
         self.assertNotIn("[cut:", out)
-        self.assertEqual(len([line for line in out.splitlines() if re.match(r"\| #\d", line)]), 14)
+        self.assertEqual(
+            len([line for line in out.splitlines() if re.prefixmatch(r"\| #\d", line)]), 14
+        )
         self.assertIn("## Not yet specified", out)
 
     def test_newest_three_comments_show_with_the_total(self) -> None:
@@ -96,7 +139,13 @@ class IssueVerbTest(unittest.TestCase):
     def test_several_rule_3_files_are_listed_and_no_spec_is_named(self) -> None:
         argv = ["--repo", "julian-perge/blender-addon-rs317-667mqo-makeup", "issue", "12"]
         _, out, _ = self.run_issue("issue-blender-12.json", argv, BLENDER_SPECS)
-        self.assertIn("- Spec: none (candidates: spec/12-contact-sheet-and-runbook.md, spec/12-sword-flourish-test.md)\n", out)
+        self.assertIn(
+            (
+                "- Spec: none (candidates: spec/12-contact-sheet-and-runbook.md, "
+                "spec/12-sword-flourish-test.md)\n"
+            ),
+            out,
+        )
 
     def test_spec_from_the_issue_body_and_closed_blockers(self) -> None:
         argv = ["--repo", "julian-perge/blender-addon-rs317-667mqo-makeup", "issue", "51"]
@@ -122,7 +171,9 @@ class IssueVerbTest(unittest.TestCase):
 
     def test_comments_leave_out_the_decisions_and_count_the_rest(self) -> None:
         data = json.loads(fixture_text("issue-blender-12.json"))
-        data["data"]["repository"]["issue"]["comments"]["nodes"][-2]["body"] = "Decisions from the review of #20:\n\n- keep it"
+        data["data"]["repository"]["issue"]["comments"]["nodes"][-2]["body"] = (
+            "Decisions from the review of #20:\n\n- keep it"
+        )
         argv = ["--repo", "julian-perge/blender-addon-rs317-667mqo-makeup", "issue", "12"]
         _, out, _ = self.run_issue_data(data, argv, BLENDER_SPECS)
         self.assertIn("## Decisions (1)\n", out)
@@ -139,15 +190,21 @@ class IssueVerbTest(unittest.TestCase):
         self.assertIn(long_body + "\n", out)
 
     def test_an_issue_with_no_decision_has_no_decisions_section(self) -> None:
-        _, out, _ = self.run_issue("issue-urchin-107.json", ["--repo", "julian-perge/urchin", "issue", "107"], URCHIN_SPECS)
+        _, out, _ = self.run_issue(
+            "issue-urchin-107.json", ["--repo", "julian-perge/urchin", "issue", "107"], URCHIN_SPECS
+        )
         self.assertNotIn("## Decisions", out)
 
-    def run_issue_data(self, data: dict, argv: list[str], specs: list[str]) -> tuple[int, str, FakeRunner]:
+    def run_issue_data(
+        self, data: dict, argv: list[str], specs: list[str]
+    ) -> tuple[int, str, FakeRunner]:
         runner = FakeRunner().on("gh", "api", "graphql", stdout=json.dumps(data))
         return self.run_issue("issue-blender-12.json", argv, specs, runner)
 
     def test_one_gh_call_that_names_the_origin_repo(self) -> None:
-        _, _, runner = self.run_issue("issue-blender-51.json", ["issue", "51"], BLENDER_SPECS, with_origin(FakeRunner()))
+        _, _, runner = self.run_issue(
+            "issue-blender-51.json", ["issue", "51"], BLENDER_SPECS, with_origin(FakeRunner())
+        )
         self.assertEqual(len(runner.gh_calls()), 1)
         self.assertTrue(names_repo(runner.gh_calls()[0], "julian-perge/agent-skills"))
 

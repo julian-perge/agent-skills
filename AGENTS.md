@@ -23,12 +23,13 @@ OpenCode uses a **skill-driven execution model** powered by the `skill` tool and
 
 The agent should automatically map user intent to skills:
 
+- Underspecified ask → `interview-me`
+- Vague idea → `idea-refine`
 - Feature / new functionality → `spec-driven-development`, then `incremental-implementation`, `test-driven-development`
 - Planning / breakdown → `planning-and-task-breakdown`
-- Bug / failure / unexpected behavior → `debugging-and-error-recovery`
+- Bug / failure / unexpected behavior → `test-driven-development` (a failing test that reproduces the bug comes first)
 - Code review → `code-review-and-quality`
-- Refactoring / simplification → `code-simplification`
-- UI work → `frontend-ui-engineering`
+- Architecture decision / docs → `documentation-and-adrs`
 
 ### Lifecycle Mapping (Implicit Commands)
 
@@ -39,9 +40,7 @@ Instead, the agent must internally follow this lifecycle:
 - DEFINE → `spec-driven-development`
 - PLAN → `planning-and-task-breakdown`
 - BUILD → `incremental-implementation` + `test-driven-development`
-- VERIFY → `debugging-and-error-recovery`
 - REVIEW → `code-review-and-quality`
-- SHIP → `shipping-and-launch`
 
 ### Execution Model
 
@@ -76,7 +75,7 @@ This repo has three composable layers. They have different jobs and should not b
 
 Composition rule: **the user (or a slash command) is the orchestrator. Personas do not invoke other personas.** A persona may invoke skills.
 
-The only multi-persona orchestration pattern this repo endorses is **parallel fan-out with a merge step** — used by `/ship` to run `code-reviewer`, `security-auditor`, and `test-engineer` concurrently and synthesize their reports. Do not build a "router" persona that decides which other persona to call; that's the job of slash commands and intent mapping.
+The plugin has one reviewer persona, `code-reviewer`. The build and review stages start it as a subagent, so the review comes from a context that did not write the code. `agent-skills land <pr>` is the merge gate: it runs the checks of the repo and merges only when they pass. No command fans out to several personas. Do not build a "router" persona that decides which other persona to call; that's the job of slash commands and intent mapping.
 
 See [docs/agents.md](docs/agents.md) for the decision matrix and [references/orchestration-patterns.md](references/orchestration-patterns.md) for the full pattern catalog.
 

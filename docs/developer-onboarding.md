@@ -37,7 +37,7 @@ cd agent-skills
 There's no build step and no `package.json`; validators are plain Node scripts. You need:
 
 - **Node 24** (the version CI pins) for the `scripts/` validators
-- **bash** (+ `jq` recommended) for the hook regression tests
+- **uv** for the `agent-skills` CLI and its unit tests
 - **`gh` CLI** for the duplicate-PR check before proposing a skill
 - **Claude Code** only if you want to run Tier 3 behavioral evals locally
 
@@ -78,10 +78,9 @@ node scripts/run-evals.js --min-rank1 95
 # Tier 3, behavioral (on demand, spends tokens; --dry-run prints the plan)
 node scripts/run-evals.js --behavioral <skill-name> --dry-run
 
-# Hook regression tests, required if you touch anything under hooks/ or
-# skills/using-agent-skills/SKILL.md (the session-start script embeds that file)
-bash hooks/session-start-test.sh
-bash hooks/simplify-ignore-test.sh
+# Unit tests and type check of the agent-skills CLI
+uv run python -m unittest discover -s scripts/agent_skills/tests
+uvx ty@1.1.0 check scripts
 ```
 
 CI runs this set on Ubuntu, then runs the validators and unit tests again on macOS and Windows, so path handling and line endings get exercised too. Two further jobs need the Claude Code CLI and are not in the block: `claude plugin validate .` checks the marketplace and plugin manifests, and a marketplace install (`claude plugin marketplace add ./`, then `claude plugin install agent-skills@addy-agent-skills --scope user`) proves the plugin installs from a checkout. Run those if you touch `plugin.json`, the `.claude-plugin/` manifests, or anything the install path reads. When the workflow gains a step, this block should gain the same line; if they ever disagree, [the workflow file](../.github/workflows/test-plugin-install.yml) is the source of truth.
@@ -110,7 +109,7 @@ One point worth internalizing rather than looking up: when writing trigger promp
 
 - Docs and skills are **English only**; translations aren't accepted because they drift ([CONTRIBUTING.md](../CONTRIBUTING.md#translations) has the rationale).
 - Changes to `scripts/run-evals.js` or the eval schema should stay compatible with skill-creator's `evals.json` schema (adopted verbatim for the behavioral tier; that compatibility is a feature, not an accident).
-- Anything touching `hooks/` or `skills/using-agent-skills/SKILL.md` (which the session-start script embeds) requires the three hook regression tests (§3). Anything touching `scripts/` requires its unit tests.
+- Anything touching `scripts/` requires its unit tests.
 
 ## 5. Pre-PR checklist
 
@@ -118,7 +117,6 @@ One point worth internalizing rather than looking up: when writing trigger promp
 - [ ] Tier 2 green the way CI runs it: `node scripts/run-evals.js --min-rank1 95`
 - [ ] Command parity and artifact paths green if you touched any command directory: `node scripts/validate-commands.js` and `node scripts/validate-artifact-paths.js`
 - [ ] Unit tests green if you touched `scripts/`: `node --test scripts/*-test.js scripts/lib/*-test.js`
-- [ ] Hook tests green if you touched `hooks/` or `using-agent-skills`: `bash hooks/session-start-test.sh`, `bash hooks/simplify-ignore-test.sh`
 - [ ] New skill → eval case file present with the minimum trigger/behavioral counts
 - [ ] New skill → gap justified in the PR description; catalog and open PRs checked
 - [ ] No duplicated content; cross-references used instead
@@ -127,8 +125,7 @@ One point worth internalizing rather than looking up: when writing trigger promp
 ## 6. Suggested reading order
 
 1. [README.md](../README.md): the catalog and the lifecycle diagram (10 min)
-2. `skills/using-agent-skills/SKILL.md`: how routing works from the agent's side
-3. One well-established skill end to end (e.g. `test-driven-development`): internalize the anatomy by example
-4. [skill-anatomy.md](skill-anatomy.md): the format spec, now with context
-5. [evals/README.md](../evals/README.md): the three tiers and the case format
-6. [CONTRIBUTING.md](../CONTRIBUTING.md) + [AGENTS.md](../AGENTS.md): the rules and the repo-scoped agent config
+2. One well-established skill end to end (e.g. `test-driven-development`): internalize the anatomy by example
+3. [skill-anatomy.md](skill-anatomy.md): the format spec, now with context
+4. [evals/README.md](../evals/README.md): the three tiers and the case format
+5. [CONTRIBUTING.md](../CONTRIBUTING.md) + [AGENTS.md](../AGENTS.md): the rules and the repo-scoped agent config

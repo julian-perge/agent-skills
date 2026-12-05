@@ -26,14 +26,24 @@ class RealOutputTest(unittest.TestCase):
     def test_pytest_summary_has_the_count_and_the_failure(self) -> None:
         lines = summary_of("pytest-failure")
         self.assertIn("1 failed, 1 passed, 923 deselected in 22.46s", lines)
-        self.assertTrue(any(line.startswith("FAILED tests/blender/test_region_import.py::") for line in lines))
+        self.assertTrue(
+            any(line.startswith("FAILED tests/blender/test_region_import.py::") for line in lines)
+        )
 
     def test_gut_summary_has_the_script_error_the_failure_and_the_totals(self) -> None:
         lines = summary_of("gut-failure")
-        self.assertIn('SCRIPT ERROR: Parse Error: Static function "money_levels()" not found in base "BattleRewards".', lines)
+        self.assertIn(
+            (
+                'SCRIPT ERROR: Parse Error: Static function "money_levels()" not found in '
+                'base "BattleRewards".'
+            ),
+            lines,
+        )
         self.assertIn("- test_victory_money_counts_the_companion_markers", lines)
         self.assertIn("Failing Tests         1", lines)
-        self.assertTrue(any("[Failed]:  [130.0] expected to equal [36.0]" in line for line in lines))
+        self.assertTrue(
+            any("[Failed]:  [130.0] expected to equal [36.0]" in line for line in lines)
+        )
 
     def test_prek_summary_names_the_failed_hook(self) -> None:
         self.assertEqual(summary_of("prek-failure")[-1], "- hook id: ruff-format")
@@ -56,7 +66,9 @@ class DigestTest(unittest.TestCase):
         self.assertIn("3 failed in 1.0s\n", rendered)
 
     def test_ansi_codes_do_not_hide_a_match(self) -> None:
-        self.assertEqual(run.digest(["\x1b[31m    [Failed]:  \x1b[0mboom\n"]).matches, ["    [Failed]:  boom"])
+        self.assertEqual(
+            run.digest(["\x1b[31m    [Failed]:  \x1b[0mboom\n"]).matches, ["    [Failed]:  boom"]
+        )
 
     def test_plain_output_has_no_summary_lines(self) -> None:
         self.assertEqual(run.digest(["Compiling foo", "done"]).matches, [])

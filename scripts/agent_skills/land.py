@@ -4,7 +4,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from urllib.parse import quote
 
-
 EVIDENCE_BRANCH = "evidence"
 MERGE_METHOD = "merge"
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp")
@@ -17,7 +16,10 @@ VERIFY_LINE = re.compile(r"\s*Verify command:\s*(\S.*?)\s*$", re.IGNORECASE)
 REVIEWED_HEAD = re.compile(r"\s*Reviewed head:\s*([0-9a-f]{40})\s*$", re.IGNORECASE)
 REVIEWER = re.compile(r"\s*Reviewer:\s*(\S.*?)\s*$", re.IGNORECASE)
 HEADING = re.compile(r"(#{1,6})\s+(.*?)\s*$")
-IMAGE = re.compile(r"!\[[^\]]*\]\(\s*<?https?://[^)\s]+[^)]*\)|<img\b[^>]*\bsrc\s*=\s*[\"']?https?://", re.IGNORECASE)
+IMAGE = re.compile(
+    r"!\[[^\]]*\]\(\s*<?https?://[^)\s]+[^)]*\)|<img\b[^>]*\bsrc\s*=\s*[\"']?https?://",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -49,17 +51,26 @@ class Evidence:
 
 
 def workflow_section(text: str, title: str) -> str | None:
-    """The text under the heading `## <title>` of docs/agents/workflow.md, or None when the file has no such heading."""
+    """The text under the heading `## <title>` of docs/agents/workflow.md.
+
+    None when the file has no such heading.
+    """
     lines = text.splitlines(keepends=True)
-    starts = [index for index, outside in enumerate(outside_fences(lines)) if outside and lines[index].startswith("## ")]
-    for start, end in zip(starts, [*starts[1:], len(lines)]):
+    starts = [
+        index
+        for index, outside in enumerate(outside_fences(lines))
+        if outside and lines[index].startswith("## ")
+    ]
+    for start, end in zip(starts, [*starts[1:], len(lines)], strict=False):
         if lines[start].strip().lower() == f"## {title}".lower():
             return "".join(lines[start + 1 : end])
     return None
 
 
 def listed(section: str | None) -> tuple[str, ...]:
-    return tuple(match[1] for line in (section or "").splitlines() if (match := ITEM.match(line)))
+    return tuple(
+        match[1] for line in (section or "").splitlines() if (match := ITEM.prefixmatch(line))
+    )
 
 
 def checks(workflow: str) -> tuple[str, ...]:
@@ -91,25 +102,41 @@ def glob_problem(glob: str) -> str | None:
 
 
 def workflow_problems(workflow: str) -> list[str]:
-    """Each list item under `## Checks` or `## Evidence paths` that `land` and `evidence` would skip or misread without a word."""
+    """Each list item under `## Checks` or `## Evidence paths` that the CLI would misread.
+
+    `land` and `evidence` would skip or misread such an item without a word.
+    """
     problems = []
-    for title, kind, problem in (("Checks", "command", command_problem), ("Evidence paths", "glob", glob_problem)):
+    for title, kind, problem in (
+        ("Checks", "command", command_problem),
+        ("Evidence paths", "glob", glob_problem),
+    ):
         for line in (workflow_section(workflow, title) or "").splitlines():
-            if not LIST_LINE.match(line):
+            if not LIST_LINE.prefixmatch(line):
                 continue
-            item = ITEM.match(line)
-            reason = problem(item[1]) if item else f"is not one {kind} in backticks with nothing after it"
+            item = ITEM.prefixmatch(line)
+            reason = (
+                problem(item[1])
+                if item
+                else f"is not one {kind} in backticks with nothing after it"
+            )
             if reason:
                 problems.append(f"under `## {title}`, the list item {line.strip()!r} {reason}.")
     return problems
 
 
 def verify_command(section: str) -> str | None:
-    return next((match[1] for line in section.splitlines() if (match := VERIFY_LINE.match(line))), None)
+    return next(
+        (match[1] for line in section.splitlines() if (match := VERIFY_LINE.prefixmatch(line))),
+        None,
+    )
 
 
 def glob_pattern(glob: str) -> re.Pattern[str]:
-    """`*` and `?` stay inside one path part, `**` crosses parts, and a glob that ends with `/` covers the whole folder."""
+    """`*` and `?` stay inside one path part, and `**` crosses parts.
+
+    A glob that ends with `/` covers the whole folder.
+    """
     if glob.endswith("/"):
         glob += "**"
     pattern, index = "", 0
@@ -133,10 +160,13 @@ def touched(paths: Sequence[str], globs: Sequence[str]) -> tuple[str, ...]:
 
 
 def outside_fences(lines: Sequence[str]) -> list[bool]:
-    """For each line, whether it is outside every fenced code block. The fence lines themselves are inside."""
+    """For each line, whether it is outside every fenced code block.
+
+    The fence lines themselves are inside.
+    """
     marks, fence = [], None
     for line in lines:
-        mark = FENCE.match(line)
+        mark = FENCE.prefixmatch(line)
         marks.append(fence is None and mark is None)
         if mark and fence is None:
             fence = mark[1]
@@ -146,13 +176,15 @@ def outside_fences(lines: Sequence[str]) -> list[bool]:
 
 
 def verification_span(lines: Sequence[str]) -> tuple[int, int] | None:
-    """The line range of the Verification section of a pull request body: its heading, up to the next heading of the same or a higher level.
+    """The line range of the Verification section of a pull request body.
+
+    It goes from its heading up to the next heading of the same or a higher level.
 
     A line that starts with # inside a fenced code block is a comment of that code, not a heading.
     """
     start, level = None, 0
-    for index, (line, outside) in enumerate(zip(lines, outside_fences(lines))):
-        heading = HEADING.match(line) if outside else None
+    for index, (line, outside) in enumerate(zip(lines, outside_fences(lines), strict=False)):
+        heading = HEADING.prefixmatch(line) if outside else None
         if heading is None:
             continue
         if start is None and heading[2].lower().startswith("verification"):
@@ -163,7 +195,10 @@ def verification_span(lines: Sequence[str]) -> tuple[int, int] | None:
 
 
 def verification_images(body: str) -> int:
-    """How many images a reader of the pull request sees in its Verification section: web URLs only, and none inside code."""
+    """How many images a reader of the pull request sees in its Verification section.
+
+    It counts web URLs only, and none inside code.
+    """
     lines = body.splitlines()
     span = verification_span(lines)
     if span is None:
@@ -177,7 +212,9 @@ def evidence(workflow: str, paths: Sequence[str], body: str) -> Evidence:
     section = workflow_section(workflow, "Evidence paths")
     if section is None:
         return Evidence(configured=False)
-    return Evidence(True, touched(paths, listed(section)), verification_images(body), verify_command(section))
+    return Evidence(
+        True, touched(paths, listed(section)), verification_images(body), verify_command(section)
+    )
 
 
 def image_url(repo: str, commit: str, folder: str, name: str) -> str:
@@ -185,12 +222,17 @@ def image_url(repo: str, commit: str, folder: str, name: str) -> str:
 
 
 def with_images(body: str, images: Sequence[tuple[str, str]]) -> str:
-    """The body with one image per (alt text, URL) at the end of its Verification section. A body without the section gets one at its end.
+    """The body with one image per (alt text, URL) at the end of its Verification section.
+
+    A body without the section gets one at its end.
 
     Every other line keeps its own line end. Blank lines at the end of the section become one.
     """
     newline = "\r\n" if "\r\n" in body else "\n"
-    block = "".join(f"{newline}![{alt.replace('[', '(').replace(']', ')')}]({url}){newline}" for alt, url in images)
+    block = "".join(
+        f"{newline}![{alt.replace('[', '(').replace(']', ')')}]({url}){newline}"
+        for alt, url in images
+    )
     lines = body.splitlines(keepends=True)
     span = verification_span([line.rstrip("\r\n") for line in lines])
     if span is None:
@@ -208,34 +250,70 @@ def with_images(body: str, images: Sequence[tuple[str, str]]) -> str:
 
 
 def review_decision(number: int, comments: Sequence[str]) -> str | None:
-    """The newest comment that `agent-skills decide --from review --pr <number>` posts: its whole first line names this review. `comments` are oldest first."""
-    first_line = re.compile(rf"[#*\s]*decisions from the review of PR #{number}[*\s]*$", re.IGNORECASE)
-    return next((body for body in reversed(comments) if first_line.match(body.split("\n", 1)[0])), None)
+    """The newest comment that `agent-skills decide --from review --pr <number>` posts.
+
+    Its whole first line names this review. `comments` are oldest first.
+    """
+    first_line = re.compile(
+        rf"[#*\s]*decisions from the review of PR #{number}[*\s]*$", re.IGNORECASE
+    )
+    return next(
+        (body for body in reversed(comments) if first_line.prefixmatch(body.split("\n", 1)[0])),
+        None,
+    )
 
 
 def review_line(body: str, pattern: re.Pattern[str]) -> str | None:
-    return next((match[1] for line in body.splitlines() if (match := pattern.match(line))), None)
+    return next(
+        (match[1] for line in body.splitlines() if (match := pattern.prefixmatch(line))), None
+    )
 
 
 def review_gap(number: int, comments: Sequence[str]) -> str | None:
-    """Why no review decision comment can show which commit the review covers and who reviewed it, or None when the newest one shows both."""
-    decide = f"`agent-skills decide <issue or PR> --from review --pr {number} --reviewer <reviewer>`"
+    """Why no review decision comment can show which commit the review covers and who reviewed it.
+
+    None when the newest one shows both.
+    """
+    decide = (
+        f"`agent-skills decide <issue or PR> --from review --pr {number} --reviewer <reviewer>`"
+    )
     decision = review_decision(number, comments)
     if decision is None:
-        return f"no review decision comment names PR #{number} on the pull request, on an issue it closes or on the parent of one. The review posts it with {decide}."
-    missing = [f"no `{label}` line" for label, pattern in (("Reviewed head:", REVIEWED_HEAD), ("Reviewer:", REVIEWER)) if review_line(decision, pattern) is None]
+        return (
+            f"no review decision comment names PR #{number} on the pull request, on an issue "
+            f"it closes or on the parent of one. The review posts it with {decide}."
+        )
+    missing = [
+        f"no `{label}` line"
+        for label, pattern in (("Reviewed head:", REVIEWED_HEAD), ("Reviewer:", REVIEWER))
+        if review_line(decision, pattern) is None
+    ]
     if missing:
-        return f"the newest review decision comment of PR #{number} has {' and '.join(missing)}. The reviewer posts the decision again with {decide}, which writes both lines."
+        return (
+            f"the newest review decision comment of PR #{number} has {' and '.join(missing)}. "
+            f"The reviewer posts the decision again with {decide}, which writes both lines."
+        )
     return None
 
 
 def refusals(
-    pull: LandPull, branch: str, commit: str, dirty: bool, behind: int, found: Evidence, commands: Sequence[str], blocked: Sequence[str] = (), stale: Sequence[str] = ()
+    pull: LandPull,
+    branch: str,
+    commit: str,
+    dirty: bool,
+    behind: int,
+    found: Evidence,
+    commands: Sequence[str],
+    blocked: Sequence[str] = (),
+    stale: Sequence[str] = (),
 ) -> list[str]:
-    """Every reason that stops `land` before it runs the checks. An empty list lets it go on.
+    """Every reason that stops `land` before it runs the checks.
 
-    `blocked` holds the reasons why the checkout could not move to the base branch after the merge. `stale` holds the reasons why
-    the review decision does not cover the change at the head of the pull request.
+    An empty list lets it go on.
+
+    `blocked` holds the reasons why the checkout could not move to the base branch after the merge.
+    `stale` holds the reasons why the review decision does not cover the change at the head of the
+    pull request.
     """
     if pull.state != "OPEN":
         return [f"the pull request is {pull.state.lower()}."]
@@ -243,33 +321,50 @@ def refusals(
     if pull.draft:
         reasons.append("the pull request is a draft.")
     if branch != pull.head:
-        reasons.append(f"this checkout is on {branch}, not on the PR branch {pull.head}. Run `gh pr checkout {pull.number}`.")
+        reasons.append(
+            f"this checkout is on {branch}, not on the PR branch {pull.head}. Run `gh pr "
+            f"checkout {pull.number}`."
+        )
     elif commit != pull.head_commit:
-        reasons.append(f"HEAD is {commit[:8]} and the pull request is at {pull.head_commit[:8]}. Push or pull until they are the same commit.")
+        reasons.append(
+            f"HEAD is {commit[:8]} and the pull request is at {pull.head_commit[:8]}. "
+            f"Push or pull until they are the same commit."
+        )
     if dirty:
         reasons.append("the working tree has changes. Commit and push them, or stash them.")
     if behind and branch == pull.head and commit == pull.head_commit:
         reasons.append(
-            f"the PR branch is {behind} commit{'s' if behind != 1 else ''} behind {pull.base}, so the checks would not test the merged code. "
+            f"the PR branch is {behind} commit{'s' if behind != 1 else ''} behind "
+            f"{pull.base}, so the checks would not test the merged code. "
             f"Run `git merge origin/{pull.base}`, push, and run the command again."
         )
     if pull.mergeable == "CONFLICTING":
         reasons.append(f"the pull request has merge conflicts with {pull.base}.")
     elif pull.mergeable != "MERGEABLE":
-        reasons.append("GitHub has not worked out yet whether the pull request merges cleanly. Run the command again.")
+        reasons.append(
+            "GitHub has not worked out yet whether the pull request merges cleanly. Run "
+            "the command again."
+        )
     gap = review_gap(pull.number, pull.comments)
     reasons += [gap] if gap else stale
     if found.missing:
         reasons.append(evidence_gap(pull.number, found))
     if not commands:
-        reasons.append("docs/agents/workflow.md has no `## Checks` heading with a command, so the checks of the repo cannot run.")
+        reasons.append(
+            "docs/agents/workflow.md has no `## Checks` heading with a command, so the "
+            "checks of the repo cannot run."
+        )
     return [*reasons, *blocked]
 
 
 def evidence_gap(number: int, found: Evidence) -> str:
-    shown = ", ".join(found.touched[:3]) + (f" and {len(found.touched) - 3} more" if len(found.touched) > 3 else "")
+    shown = ", ".join(found.touched[:3]) + (
+        f" and {len(found.touched) - 3} more" if len(found.touched) > 3 else ""
+    )
     verify = f" Make the screenshots with {found.verify}." if found.verify else ""
     return (
-        f"it changes {len(found.touched)} evidence path{'s' if len(found.touched) != 1 else ''} ({shown}), and its body has no `## Verification` section with an image."
+        f"it changes {len(found.touched)} evidence "
+        f"path{'s' if len(found.touched) != 1 else ''} ({shown}), and its body has no `## "
+        f"Verification` section with an image."
         f"{verify} Then run `agent-skills evidence {number} --add <image>...`."
     )

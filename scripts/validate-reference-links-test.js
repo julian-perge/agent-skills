@@ -47,7 +47,7 @@ test('passes when a skill reaches the shared checklist two levels up', () => {
   writeFile(root, 'references/definition-of-done.md', '# Definition of Done\n');
   writeFile(
     root,
-    'skills/using-agent-skills/SKILL.md',
+    'skills/alpha/SKILL.md',
     'See `../../references/definition-of-done.md`.\n'
   );
 
@@ -64,7 +64,7 @@ test('fails when a skill links the shared checklist as if it were colocated', ()
   writeFile(root, 'references/definition-of-done.md', '# Definition of Done\n');
   writeFile(
     root,
-    'skills/using-agent-skills/SKILL.md',
+    'skills/alpha/SKILL.md',
     'See `references/definition-of-done.md`.\n'
   );
 
@@ -74,7 +74,7 @@ test('fails when a skill links the shared checklist as if it were colocated', ()
   assert.match(result.stdout, /1 skills checked — 1 error\(s\) — FAILED/);
   assert.match(
     result.stdout,
-    /L1: references\/definition-of-done\.md — resolves to skills\/using-agent-skills\/references\/definition-of-done\.md/
+    /L1: references\/definition-of-done\.md — resolves to skills\/alpha\/references\/definition-of-done\.md/
   );
   assert.match(result.stdout, /use `\.\.\/\.\.\/references\/<file>\.md`/);
 });
@@ -82,7 +82,7 @@ test('fails when a skill links the shared checklist as if it were colocated', ()
 test('checks markdown link syntax, not just backtick mentions', () => {
   const root = makeSandbox();
   writeFile(root, 'references/definition-of-done.md', '# Definition of Done\n');
-  writeFile(root, 'skills/using-agent-skills/SKILL.md', 'See [DoD](references/definition-of-done.md).\n');
+  writeFile(root, 'skills/alpha/SKILL.md', 'See [DoD](references/definition-of-done.md).\n');
 
   const result = run(root);
 
@@ -193,7 +193,7 @@ test('counts errors from SKILL.md and its reference files together', () => {
 test('fails when a link points at a checklist that no longer exists', () => {
   const root = makeSandbox();
   writeFile(root, 'references/definition-of-done.md', '# Definition of Done\n');
-  writeFile(root, 'skills/shipping-and-launch/SKILL.md', 'See `../../references/renamed.md`.\n');
+  writeFile(root, 'skills/launch/SKILL.md', 'See `../../references/renamed.md`.\n');
 
   const result = run(root);
 
@@ -246,7 +246,7 @@ test('a link inside a fenced block is an example, not a link to resolve', () => 
   writeFile(root, 'references/definition-of-done.md', '# DoD\n');
   writeFile(
     root,
-    'skills/using-agent-skills/SKILL.md',
+    'skills/alpha/SKILL.md',
     [
       'Shared checklists live two levels up:',
       '',
@@ -271,7 +271,7 @@ test('fence exemption follows CommonMark rather than a bare ``` match', () => {
   const root = makeSandbox();
   writeFile(
     root,
-    'skills/using-agent-skills/SKILL.md',
+    'skills/alpha/SKILL.md',
     [
       '~~~markdown',
       '[a](references/missing-a.md)',
@@ -296,7 +296,7 @@ test('a real broken link outside any fence is still reported', () => {
   const root = makeSandbox();
   writeFile(
     root,
-    'skills/using-agent-skills/SKILL.md',
+    'skills/alpha/SKILL.md',
     [
       '```markdown',
       '[shown as an example](references/example-only.md)',
@@ -427,14 +427,14 @@ test('slugs come from the rendered heading text, not its markdown', () => {
   // Real headings in the pack carry emphasis, code spans and links.
   const root = makeSandbox();
   writeFile(root, 'skills/hardening/SKILL.md', [
-    'See [a](references/patterns.md#why-this-is-not-a-ship-job).',
+    'See [a](references/patterns.md#why-this-is-not-a-review-job).',
     'See [b](references/patterns.md#owasp-top-10).',
     'See [c](references/patterns.md#snake_case-names-stay).',
     'See [d](references/patterns.md#closing-hashes).',
     '',
   ].join('\n'));
   writeFile(root, 'skills/hardening/references/patterns.md', [
-    '### Why this is *not* a `/ship` job',
+    '### Why this is *not* a `/review` job',
     '## [OWASP](https://owasp.org/Top10/) Top 10',
     '## snake_case names stay',
     '## Closing hashes ##',

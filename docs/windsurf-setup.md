@@ -44,5 +44,5 @@ Keep `.windsurfrules` focused on 2-3 essential skills to stay within context lim
 ## Usage Tips
 
 1. **Be selective** — Windsurf's context is limited. Choose skills that address your biggest quality gaps.
-2. **Reference in conversation** — Paste additional skill content into the chat when working on specific phases (e.g., paste `security-and-hardening` when building auth).
+2. **Reference in conversation** — Paste additional skill content into the chat when working on specific phases (e.g., paste `test-driven-development` when fixing a bug).
 3. **Use references as checklists** — Paste `references/security-checklist.md` and ask Windsurf to verify each item.
