@@ -776,9 +776,54 @@ class GitHub:
         self._git(["git", "push", "--no-verify", "origin", f"{commit}:{ref}"])
         return commit
 
-    def commits_behind(self, base: str) -> int:
-        """How many commits of origin/<base> the checkout lacks. Fetch the base branch first."""
-        return int(self._git(["git", "rev-list", "--count", f"HEAD..origin/{base}"]).strip())
+    def ref_commit(self, checkout: str, ref: str) -> str:
+        return self._git(["git", "-C", checkout, "rev-parse", f"{ref}^{{commit}}"]).strip()
+
+    def remote_branch_commit(self, checkout: str, branch: str) -> str:
+        listing = self._git(["git", "-C", checkout, "ls-remote", "origin", f"refs/heads/{branch}"])
+        return (listing.split() or [""])[0]
+
+    def contains(self, checkout: str, ancestor: str, commit: str) -> bool:
+        return (
+            self._run(
+                ["git", "-C", checkout, "merge-base", "--is-ancestor", ancestor, commit]
+            ).returncode
+            == 0
+        )
+
+    def add_detached_worktree(self, checkout: str, folder: str, commit: str) -> None:
+        self._git(["git", "-C", checkout, "worktree", "add", "--quiet", "--detach", folder, commit])
+
+    def merge_commit(self, checkout: str, commit: str) -> Result:
+        return self._run(
+            [
+                "git",
+                "-C",
+                checkout,
+                "-c",
+                "user.name=agent-skills land",
+                "-c",
+                "user.email=agent-skills-land@localhost",
+                "-c",
+                "commit.gpgSign=false",
+                "merge",
+                "--no-ff",
+                "--no-edit",
+                "--no-verify",
+                "--quiet",
+                commit,
+            ]
+        )
+
+    def init_submodules(self, checkout: str) -> Result:
+        return self._run(
+            ["git", "-C", checkout, "submodule", "update", "--init", "--recursive", "--quiet"]
+        )
+
+    def drop_worktree(self, checkout: str, folder: str) -> None:
+        self._run(["git", "-C", checkout, "worktree", "remove", "--force", folder])
+        shutil.rmtree(folder, ignore_errors=True)
+        self._run(["git", "-C", checkout, "worktree", "prune"])
 
     def current_branch(self) -> str:
         return self._git(["git", "rev-parse", "--abbrev-ref", "HEAD"]).strip()
@@ -977,10 +1022,6 @@ class GitHub:
         """
         result = self._run(["git", "config", "--get", "remote.origin.url"])
         return result.stdout.strip() if result.returncode == 0 else None
-
-    def commits_missing(self, ref: str) -> int:
-        """How many commits of `ref` HEAD lacks."""
-        return int(self._git(["git", "rev-list", "--count", f"HEAD..{ref}"]).strip())
 
     def changed_paths(self, *revisions: str) -> list[str]:
         return self._git(["git", "diff", "--name-only", "--no-renames", *revisions]).splitlines()

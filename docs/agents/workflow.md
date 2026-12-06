@@ -4,7 +4,7 @@ This repo keeps its tasks in `tasks/todo.md` and its specs in `spec/`, as [spec/
 
 ## Checks
 
-`agent-skills land <pr>` runs each command below on the PR branch, in this order, and merges only when all of them pass.
+`agent-skills land <pr>` runs each command below once, in this order, on the merge result of the PR branch and the tip of its base branch, and merges only when all of them pass. It runs them again only when the base branch moves before the merge.
 
 - `uv run python -m unittest discover -s scripts/agent_skills/tests`
 - `uvx ty@1.1.0 check scripts`

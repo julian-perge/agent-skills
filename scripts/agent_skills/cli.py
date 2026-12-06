@@ -5,7 +5,8 @@ import shlex
 import sys
 import tempfile
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 from agent_skills import REFUSED, CliError
@@ -18,6 +19,7 @@ REVIEWS_DIR = "docs/reviews"
 # These repos may have a GitHub origin and must still never push, so land --local accepts them.
 LOCAL_ONLY_REPOS = frozenset({"osrs-shorts", "osrs-handoff"})
 MERGEABLE_READS = 5
+MERGE_RESULT_RUNS = 3
 
 
 def repo_arg(value: str) -> str:
@@ -618,7 +620,6 @@ def land_verb(gh: GitHub, args: argparse.Namespace) -> str:
         gh.current_branch(),
         commit,
         gh.tree_has_changes(),
-        gh.commits_behind(pull.base),
         found,
         commands,
         sync_blockers(gh, pull, here, commit),
@@ -626,28 +627,27 @@ def land_verb(gh: GitHub, args: argparse.Namespace) -> str:
     )
     if reasons:
         raise CliError(render.land_refusal(pull.number, reasons), REFUSED)
-    for command in commands:
-        code = run.run_command(shlex.split(command), None, 15, gh, sys.stdout, cwd=root)
-        if code != 0:
-            raise CliError(
-                render.land_refusal(
-                    pull.number, [f"the check `{command}` exited {code} on {pull.head}."]
-                ),
-                REFUSED,
-            )
-    if gh.tree_has_changes() or gh.head_commit() != pull.head_commit:
-        raise CliError(
-            render.land_refusal(
-                pull.number,
-                [
-                    (
-                        "the checks changed tracked files or moved HEAD. Restore the "
-                        "checkout, then run the command again."
-                    )
-                ],
+
+    def refuse(reasons: list[str]) -> CliError:
+        return CliError(render.land_refusal(pull.number, reasons), REFUSED)
+
+    check_merge_results(
+        gh,
+        MergeGate(
+            root=root,
+            head=pull.head_commit,
+            label=pull.head,
+            base=pull.base,
+            fix=(
+                f"Run `git merge origin/{pull.base}` on the PR branch, fix the conflicts, push, "
+                f"and run the command again."
             ),
-            REFUSED,
-        )
+            commands=commands,
+            refuse=refuse,
+        ),
+        gh.ref_commit(str(root), f"origin/{pull.base}"),
+        lambda: remote_base_tip(gh, root, pull.base),
+    )
     confirm_merge(gh, pull)
     try:
         notes = sync(gh, pull, here)
@@ -656,6 +656,115 @@ def land_verb(gh: GitHub, args: argparse.Namespace) -> str:
             f"PR #{pull.number} is merged, but the checkout is not synced: {error}"
         ) from None
     return render.land_report(pull.number, pull.url, pull.base, notes)
+
+
+@dataclass(frozen=True)
+class MergeGate:
+    root: Path
+    head: str
+    label: str
+    base: str
+    fix: str
+    commands: Sequence[str]
+    refuse: Callable[[list[str]], CliError]
+
+
+CHECKS_MOVED = (
+    "the checks changed tracked files or moved HEAD. Restore the checkout, then run the "
+    "command again."
+)
+
+
+def remote_base_tip(gh: GitHub, root: Path, base: str) -> str:
+    tip = gh.remote_branch_commit(str(root), base)
+    if not tip or not gh.get_commit(str(root), tip):
+        raise CliError(
+            f"Cannot read the tip of {base} on origin, so land cannot tell whether the checks "
+            f"tested the merge result that would land. Nothing is merged."
+        )
+    return tip
+
+
+def check_merge_results(gh: GitHub, gate: MergeGate, tip: str, read_tip: Callable[[], str]) -> None:
+    for _ in range(MERGE_RESULT_RUNS):
+        check_merge_result(gh, gate, tip)
+        latest = read_tip()
+        if latest == tip:
+            return
+        print(
+            (
+                f"Note: {gate.base} moved from {tip[:8]} to {latest[:8]} during the checks, so "
+                f"they run again on the new merge result."
+            ),
+            file=sys.stderr,
+        )
+        tip = latest
+    raise gate.refuse(
+        [
+            (
+                f"{gate.base} moved during each of the {MERGE_RESULT_RUNS} runs of the checks, "
+                f"so no run tested the merge result that would land. Run the command again."
+            )
+        ]
+    )
+
+
+def check_merge_result(gh: GitHub, gate: MergeGate, tip: str) -> None:
+    root = str(gate.root)
+    if gh.contains(root, tip, gate.head):
+        run_checks(gh, gate, gate.root, gate.label)
+        if gh.tree_has_changes() or gh.head_commit() != gate.head:
+            raise gate.refuse([CHECKS_MOVED])
+        return
+    folder = tempfile.mkdtemp(prefix="agent-skills-land-")
+    try:
+        gh.add_detached_worktree(root, folder, gate.head)
+        merged = gh.merge_commit(folder, tip)
+        if merged.returncode != 0:
+            lines = (merged.stdout + merged.stderr).strip().splitlines()
+            why = next(
+                (line for line in lines if "CONFLICT" in line), lines[-1] if lines else "no output"
+            )
+            raise gate.refuse(
+                [
+                    (
+                        f"{gate.label} does not merge cleanly into {gate.base} at {tip[:8]} "
+                        f"({why.strip()}). {gate.fix}"
+                    )
+                ]
+            )
+        if (Path(folder) / ".gitmodules").is_file():
+            submodules = gh.init_submodules(folder)
+            if submodules.returncode != 0:
+                raise gate.refuse(
+                    [
+                        (
+                            f"the submodules of the merge result of {gate.label} and "
+                            f"{gate.base} cannot be checked out: "
+                            f"{(submodules.stderr or submodules.stdout).strip()}"
+                        )
+                    ]
+                )
+        result = gh.ref_commit(folder, "HEAD")
+        run_checks(
+            gh, gate, Path(folder), f"the merge of {gate.label} into {gate.base} at {tip[:8]}"
+        )
+        if (
+            gh.tree_has_changes(folder)
+            or gh.ref_commit(folder, "HEAD") != result
+            or gh.tree_has_changes()
+            or gh.head_commit() != gate.head
+        ):
+            raise gate.refuse([CHECKS_MOVED])
+    finally:
+        gh.drop_worktree(root, folder)
+
+
+def run_checks(gh: GitHub, gate: MergeGate, cwd: Path, where: str) -> None:
+    for command in gate.commands:
+        code = run.run_command(shlex.split(command), None, 15, gh, sys.stdout, cwd=cwd)
+        if code != 0:
+            raise gate.refuse([f"the check `{command}` exited {code} on {where}."])
 
 
 def confirm_merge(gh: GitHub, pull: land.LandPull) -> None:
@@ -826,14 +935,6 @@ def land_local_verb(gh: GitHub, args: argparse.Namespace) -> str:
     reasons = []
     if gh.tree_has_changes():
         reasons.append("the working tree has changes. Commit them, or stash them.")
-    behind = gh.commits_missing(base)
-    if behind:
-        reasons.append(
-            f"the branch is {render.plural(behind, 'commit')} behind {base}, so the "
-            f"checks would not test the merged code. "
-            f"Run `git merge {base}` or `git rebase {base}` on the branch, and run the "
-            f"command again."
-        )
     target, blocked = local_merge_target(gh, trees, here, base)
     reasons += local_review_problems(gh, here, branch, base, commit)
     if not commands:
@@ -844,28 +945,30 @@ def land_local_verb(gh: GitHub, args: argparse.Namespace) -> str:
     reasons += blocked
     if reasons:
         raise CliError(render.branch_refusal(branch, reasons), REFUSED)
-    for command in commands:
-        code = run.run_command(shlex.split(command), None, 15, gh, sys.stdout, cwd=root)
-        if code != 0:
-            raise CliError(
-                render.branch_refusal(
-                    branch, [f"the check `{command}` exited {code} on {branch}."]
-                ),
-                REFUSED,
-            )
-    if gh.tree_has_changes() or gh.head_commit() != commit:
-        raise CliError(
-            render.branch_refusal(
-                branch,
-                [
-                    (
-                        "the checks changed tracked files or moved HEAD. Restore the "
-                        "checkout, then run the command again."
-                    )
-                ],
+
+    def refuse(reasons: list[str]) -> CliError:
+        return CliError(render.branch_refusal(branch, reasons), REFUSED)
+
+    def base_tip() -> str:
+        return gh.ref_commit(here, f"refs/heads/{base}")
+
+    check_merge_results(
+        gh,
+        MergeGate(
+            root=root,
+            head=commit,
+            label=branch,
+            base=base,
+            fix=(
+                f"Run `git merge {base}` on the branch, fix the conflicts, and run the command "
+                f"again."
             ),
-            REFUSED,
-        )
+            commands=commands,
+            refuse=refuse,
+        ),
+        base_tip(),
+        base_tip,
+    )
     if target == here:
         gh.switch(base)
     merged = gh.merge_no_ff(target, branch)
@@ -1376,24 +1479,31 @@ def build_parser() -> argparse.ArgumentParser:
     land_parser = verbs.add_parser(
         "land",
         help=(
-            "run the checks of the repo on the PR branch, merge the pull request and sync the "
-            "checkout"
+            "run the checks of the repo on the merge result of the PR branch and its base "
+            "branch, merge the pull request and sync the checkout"
         ),
         description=(
-            "Run it on the PR branch. Exits 1 and merges nothing when the pull request is not "
-            "open, is a draft, has merge conflicts, is behind its "
-            "base branch, has no review decision comment that covers the change at its head "
+            "Run it on the PR branch. It runs each command under `## Checks` once on the "
+            "merge result of the PR head and the tip of the base branch: in the checkout when "
+            "the PR branch holds that tip, else in a temporary worktree. A PR branch that is "
+            "behind its base branch needs no merge and no push. When the base branch moves "
+            "before the merge, it runs the checks again on the new merge result, at most 3 "
+            "runs in all. Exits 1 and merges nothing when the pull request is not "
+            "open, is a draft, has merge conflicts, does not merge cleanly into the base "
+            "branch, has no review decision comment that covers the change at its head "
             "or lacks evidence, when the checkout has changed tracked files or is not at the "
             "head commit of the "
-            "pull request, or when docs/agents/workflow.md has no command under `## Checks` "
-            "or one of them fails. Otherwise it merges, moves the checkout to "
+            "pull request, when docs/agents/workflow.md has no command under `## Checks` "
+            "or one of them fails, or when the base branch moves during each of the 3 runs. "
+            "Otherwise it merges, moves the checkout to "
             "the base branch, and deletes the PR branch and its worktree. "
             "With --local, in a repo with no GitHub remote: it lands the current branch into "
             "its local base branch with `git merge --no-ff`. "
             "It reads the gate from the base branch, and needs a review file from `decide "
-            "--from review --local` that covers the change at HEAD. "
+            "--from review --local` that covers the change at HEAD. It runs the checks on "
+            "the merge result of the branch and the base branch in the same way. "
             "It exits 1 and merges nothing on the base branch, on a working tree with "
-            "changes, on a branch behind the base branch, when the base branch is "
+            "changes, when the base branch is "
             "checked out in another worktree, when the review file is missing, lacks a line "
             "or is stale, when a check fails, on a merge conflict, and "
             "when origin points at GitHub. Then it deletes the branch and its worktree. It "

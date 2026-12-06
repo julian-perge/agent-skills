@@ -49,11 +49,10 @@ def refusals(
     branch: str = BRANCH,
     commit: str = HEAD,
     dirty: bool = False,
-    behind: int = 0,
     found: land.Evidence = NO_EVIDENCE,
     commands: tuple[str, ...] = ("just gut",),
 ) -> list[str]:
-    return land.refusals(pull, branch, commit, dirty, behind, found, commands)
+    return land.refusals(pull, branch, commit, dirty, found, commands)
 
 
 def changed(**fields: object) -> land.LandPull:
@@ -105,18 +104,6 @@ class RefusalsTest(unittest.TestCase):
         self.assertEqual(
             refusals(dirty=True),
             ["the working tree has changes. Commit and push them, or stash them."],
-        )
-
-    def test_a_branch_behind_its_base(self) -> None:
-        self.assertEqual(
-            refusals(behind=2),
-            [
-                (
-                    "the PR branch is 2 commits behind main, so the checks would not test the "
-                    "merged code. Run `git merge origin/main`, push, and run the command "
-                    "again."
-                )
-            ],
         )
 
     def test_merge_conflicts(self) -> None:
@@ -180,7 +167,7 @@ class RefusalsTest(unittest.TestCase):
     def test_a_stale_review_is_a_reason_only_when_the_comment_is_whole(self) -> None:
         stale = ["the review covers 11111111, but the PR head is 6baf62c2 and its change differs."]
         self.assertEqual(
-            land.refusals(OPEN, BRANCH, HEAD, False, 0, NO_EVIDENCE, ("just gut",), stale=stale),
+            land.refusals(OPEN, BRANCH, HEAD, False, NO_EVIDENCE, ("just gut",), stale=stale),
             stale,
         )
         self.assertEqual(
@@ -190,7 +177,6 @@ class RefusalsTest(unittest.TestCase):
                     BRANCH,
                     HEAD,
                     False,
-                    0,
                     NO_EVIDENCE,
                     ("just gut",),
                     stale=stale,
@@ -215,9 +201,6 @@ class RefusalsTest(unittest.TestCase):
         ):
             with self.subTest(body=body):
                 self.assertEqual(land.review_decision(326, [body]), body)
-
-    def test_a_branch_that_is_not_the_pr_branch_gets_no_behind_reason(self) -> None:
-        self.assertEqual(len(refusals(branch="main", behind=4)), 1)
 
     def test_missing_evidence(self) -> None:
         reasons = refusals(
@@ -252,11 +235,10 @@ class RefusalsTest(unittest.TestCase):
                 refusals(
                     changed(draft=True, mergeable="CONFLICTING", comments=()),
                     dirty=True,
-                    behind=1,
                     commands=(),
                 )
             ),
-            6,
+            5,
         )
 
 
@@ -478,11 +460,17 @@ class LandVerbTest(LandCase):
         (self.work / "app.txt").write_text("not committed\n")
         self.assert_refused("the working tree has changes.")
 
-    def test_a_branch_behind_its_base_is_refused(self) -> None:
-        self.push_to_main()
+    def test_a_branch_that_conflicts_with_its_base_is_refused_before_any_check(self) -> None:
+        side = self.folder / "other"
+        git(self.folder, "clone", "-q", str(self.origin), str(side))
+        tip = commit(side, {"app.txt": "conflict\n"}, "feat: another change to the app")
+        git(side, "push", "-q", "origin", "main")
         self.assert_refused(
-            "the PR branch is 1 commit behind main, so the checks would not test the merged code."
+            f"{BRANCH} does not merge cleanly into main at {tip[:8]} (CONFLICT (content): Merge "
+            f"conflict in app.txt). Run `git merge origin/main` on the PR branch, fix the "
+            f"conflicts, push, and run the command again."
         )
+        self.assertEqual(len(parse_worktrees(git(self.work, "worktree", "list", "--porcelain"))), 1)
 
     def test_merge_conflicts_are_refused(self) -> None:
         self.assert_refused(
@@ -943,6 +931,100 @@ class SubmoduleWorktreeTest(LandCase):
         )
 
 
+def tree_item(path: Path) -> str:
+    return (
+        f'- `{sys.executable} -c "import pathlib; pathlib.Path({str(path)!r}).write_text('
+        f"''.join(sorted(open(name).read() for name in ('app.txt', 'other.txt') "
+        f'if pathlib.Path(name).exists())))"`\n'
+    )
+
+
+class BehindBaseTest(LandCase):
+    def base_files(self) -> dict[str, str]:
+        return {GATE: workflow(tree_item(self.marker))}
+
+    def test_a_branch_behind_its_base_lands_and_its_checks_see_both_changes(self) -> None:
+        self.push_to_main()
+        code, _, err, runner = self.land()
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.marker.read_text(), "two\nx\n")
+        self.assertIn(
+            [
+                "gh",
+                "pr",
+                "merge",
+                "326",
+                "--repo",
+                URCHIN,
+                "--merge",
+                "--delete-branch",
+                "--match-head-commit",
+                self.head,
+            ],
+            runner.calls,
+        )
+        self.assertEqual(len(parse_worktrees(git(self.work, "worktree", "list", "--porcelain"))), 1)
+
+    def test_a_branch_that_holds_its_base_runs_its_checks_in_the_checkout(self) -> None:
+        code, _, err, _ = self.land()
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.marker.read_text(), "two\n")
+
+
+class MovingBaseCase(LandCase):
+    moves = 0
+
+    def base_files(self) -> dict[str, str]:
+        script = self.folder / "move-main.py"
+        runs = self.folder / "runs"
+        origin = self.folder / "origin.git"
+        script.write_text(
+            "import pathlib, subprocess, sys\n"
+            f"runs = pathlib.Path({str(runs)!r})\n"
+            "done = runs.read_text().splitlines() if runs.exists() else []\n"
+            "seen = ' '.join(sorted(p.name for p in pathlib.Path().glob('base-*.txt')))\n"
+            "runs.write_text(''.join(line + '\\n' for line in [*done, seen or '-']))\n"
+            f"if len(done) < {self.moves}:\n"
+            f"    side = pathlib.Path({str(self.folder)!r}, f'mover-{{len(done)}}')\n"
+            f"    subprocess.run(['git', 'clone', '-q', {str(origin)!r}, str(side)], check=True)\n"
+            "    (side / f'base-{len(done) + 1}.txt').write_text('x\\n')\n"
+            "    for args in (['add', '-A'], ['commit', '-q', '-m', 'move'], ['push', '-q']):\n"
+            "        subprocess.run(['git', '-C', str(side), *args], check=True)\n"
+        )
+        return {GATE: workflow(f"- `{sys.executable} {script}`\n")}
+
+    def runs(self) -> list[str]:
+        return (self.folder / "runs").read_text().splitlines()
+
+
+class BaseMovesOnceTest(MovingBaseCase):
+    moves = 1
+
+    def test_the_checks_run_again_on_the_new_merge_result_and_then_it_merges(self) -> None:
+        code, _, err, runner = self.land()
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.runs(), ["-", "base-1.txt"])
+        self.assertIn("Note: main moved from ", err)
+        self.assertTrue(self.merged(runner))
+        self.assertEqual(len(parse_worktrees(git(self.work, "worktree", "list", "--porcelain"))), 1)
+
+
+class BaseKeepsMovingTest(MovingBaseCase):
+    moves = 99
+
+    def test_three_runs_on_a_moving_base_are_refused(self) -> None:
+        code, _, err, runner = self.land()
+        self.assertEqual(code, 1)
+        self.assertIn(
+            "- main moved during each of the 3 runs of the checks, so no run tested the merge "
+            "result that would land. Run the command again.",
+            err,
+        )
+        self.assertEqual(self.runs(), ["-", "base-1.txt", "base-1.txt base-2.txt"])
+        self.assertFalse(self.merged(runner))
+        self.assertEqual(git(self.work, "branch", "--show-current"), BRANCH)
+
+
 class TwoChecksTest(LandCase):
     def base_files(self) -> dict[str, str]:
         return {GATE: workflow(self.check("first-ran", 3) + self.check("check-ran"))}
@@ -1297,14 +1379,18 @@ class LandLocalTest(LocalLandCase):
         (self.repo / "app.txt").write_text("not committed\n")
         self.assert_refused("- the working tree has changes.")
 
-    def test_a_branch_behind_its_base_is_refused(self) -> None:
-        self.record()
+    def test_a_branch_behind_its_base_lands_and_its_checks_run_on_the_merge_result(self) -> None:
+        tip = self.record()
         git(self.repo, "switch", "-q", "main")
-        commit(self.repo, {"other.txt": "x\n"}, "feat: another change")
+        main_before = commit(self.repo, {"other.txt": "x\n"}, "feat: another change")
         git(self.repo, "switch", "-q", LOCAL)
-        self.assert_refused(
-            "- the branch is 1 commit behind main, so the checks would not test the merged code."
+        code, _, err, _ = self.land()
+        self.assertEqual((code, err), (0, ""))
+        self.assertNotEqual(self.marker.read_text(), str(self.repo))
+        self.assertEqual(
+            git(self.repo, "rev-parse", "HEAD^1", "HEAD^2").split(), [main_before, tip]
         )
+        self.assertEqual(len(parse_worktrees(git(self.repo, "worktree", "list", "--porcelain"))), 1)
 
     def test_a_base_branch_that_another_worktree_holds_is_refused(self) -> None:
         self.record()
@@ -1456,12 +1542,17 @@ class LocalConflictTest(LocalLandCase):
         )
         return {GATE: workflow(f"- `{sys.executable} {script}`\n")}
 
-    def test_a_conflict_aborts_the_merge_and_goes_back_to_the_branch(self) -> None:
+    def test_a_base_that_moves_into_a_conflict_is_refused_before_the_merge(self) -> None:
         tip = self.record()
         code, _out, err, _ = self.land()
         self.assertEqual(code, 1, err)
-        self.assertIn(f"Not landed: {LOCAL}\n- `git merge --no-ff {LOCAL}` into main failed (", err)
-        self.assertIn("The merge is aborted and main is as it was.", err)
+        moved = git(self.repo, "rev-parse", "main")
+        self.assertIn(
+            f"Not landed: {LOCAL}\n- {LOCAL} does not merge cleanly into main at {moved[:8]} "
+            f"(CONFLICT (content): Merge conflict in app.txt). Run `git merge main` on the "
+            f"branch, fix the conflicts, and run the command again.",
+            err,
+        )
         self.assertEqual(git(self.repo, "branch", "--show-current"), LOCAL)
         self.assertEqual(git(self.repo, "rev-parse", "HEAD"), tip)
         self.assertEqual(

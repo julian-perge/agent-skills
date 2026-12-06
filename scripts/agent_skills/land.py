@@ -301,7 +301,6 @@ def refusals(
     branch: str,
     commit: str,
     dirty: bool,
-    behind: int,
     found: Evidence,
     commands: Sequence[str],
     blocked: Sequence[str] = (),
@@ -332,12 +331,6 @@ def refusals(
         )
     if dirty:
         reasons.append("the working tree has changes. Commit and push them, or stash them.")
-    if behind and branch == pull.head and commit == pull.head_commit:
-        reasons.append(
-            f"the PR branch is {behind} commit{'s' if behind != 1 else ''} behind "
-            f"{pull.base}, so the checks would not test the merged code. "
-            f"Run `git merge origin/{pull.base}`, push, and run the command again."
-        )
     if pull.mergeable == "CONFLICTING":
         reasons.append(f"the pull request has merge conflicts with {pull.base}.")
     elif pull.mergeable != "MERGEABLE":
