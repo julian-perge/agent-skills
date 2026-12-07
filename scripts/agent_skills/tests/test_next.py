@@ -41,8 +41,10 @@ class NextVerbTest(unittest.TestCase):
     def run_next(
         self, pages: list[str], bodies: Sequence[str] = ("next-blender-sub-bodies-35.json",)
     ) -> tuple[int, str, str, FakeRunner]:
-        runner = FakeRunner().on(
-            "git", "rev-parse", "--show-toplevel", stdout=self.checkout.name + "\n"
+        runner = (
+            FakeRunner()
+            .on("git", "rev-parse", "--show-toplevel", stdout=self.checkout.name + "\n")
+            .on("gh", "label", "create")
         )
         for page in pages:
             runner.on("gh", "api", "graphql", "-f", stdout=page)
@@ -63,10 +65,30 @@ class NextVerbTest(unittest.TestCase):
         second = self.run_next([fixture_json("next-blender-page-1.json")])[1]
         self.assertEqual(first, second)
 
+    def test_the_triage_label_comes_first_with_a_fixed_color(self) -> None:
+        _, _, _, runner = self.run_next([fixture_json("next-blender-page-1.json")])
+        self.assertEqual(
+            runner.gh_calls()[0],
+            [
+                "gh",
+                "label",
+                "create",
+                "needs-triage",
+                "--repo",
+                BLENDER,
+                "--force",
+                "--color",
+                "FBCA04",
+                "--description",
+                "Maintainer needs to evaluate this issue",
+            ],
+        )
+
     def test_one_call_per_page_plus_one_per_plan_candidate(self) -> None:
         _, _, _, runner = self.run_next([fixture_json("next-blender-page-1.json")])
-        self.assertEqual(len(runner.gh_calls()), 2)
-        self.assertIn("number=35", runner.gh_calls()[1])
+        reads = runner.gh_calls()[1:]
+        self.assertEqual(len(reads), 2)
+        self.assertIn("number=35", reads[1])
         self.assertTrue(all(names_repo(call, BLENDER) for call in runner.gh_calls()))
 
     def test_later_pages_follow_the_cursor_and_skip_the_pull_requests(self) -> None:
@@ -96,7 +118,7 @@ class NextVerbTest(unittest.TestCase):
         code, out, _, runner = self.run_next([json.dumps(first), json.dumps(second)])
         self.assertEqual(code, 0)
         self.assertEqual(out, fixture_text("next-blender.md"))
-        calls = runner.gh_calls()
+        calls = runner.gh_calls()[1:]
         self.assertEqual(len(calls), 3)
         self.assertIn("pulls=true", calls[0])
         self.assertFalse(any(arg.startswith("after=") for arg in calls[0]))
