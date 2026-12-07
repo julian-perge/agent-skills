@@ -99,13 +99,15 @@ claude --plugin-dir /path/to/agent-skills
 
 **This fork, enabled per repo:**
 
-The plugin is off in `~/.claude/settings.json` and on only in the repos that use the workflow. The `addy-agent-skills` marketplace stays registered there under `extraKnownMarketplaces`, as a directory source that points at this checkout. To set up a new repo, start one session with the plugin on:
+Each repo that uses the workflow enables the plugin for itself, at local scope. The `addy-agent-skills` marketplace stays registered in `~/.claude/settings.json` under `extraKnownMarketplaces`, as a directory source that points at this checkout. Claude Code reads the plugin from this checkout in place, so an edit needs no version bump.
+
+To enable the plugin in one repo, run this command in the root of that repo:
 
 ```bash
-claude --settings '{"enabledPlugins": {"agent-skills@addy-agent-skills": true}}'
+claude plugin install agent-skills@addy-agent-skills --scope local
 ```
 
-Then run `/agent-skills:setup-workflow`. It writes the same enable line into the repo's `.claude/settings.local.json` and makes sure git ignores that file, so later sessions in the repo load the plugin. A repo that is already set up needs only that file:
+It writes the enable line into the repo's `.claude/settings.local.json`, which applies to you in this repo only. Then start a session in the repo and run `/agent-skills:setup-workflow`. It checks the same enable line and makes sure git ignores that file. A repo that is already set up needs only that file:
 
 ```json
 { "enabledPlugins": { "agent-skills@addy-agent-skills": true } }
