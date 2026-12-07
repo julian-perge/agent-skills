@@ -64,3 +64,35 @@ def with_origin(
     runner: FakeRunner, url: str = "git@github.com:julian-perge/agent-skills.git"
 ) -> FakeRunner:
     return runner.on("git", "remote", "get-url", "origin", stdout=url + "\n")
+
+
+def ci_rollup(*nodes: dict[str, object], total: int | None = None) -> str:
+    rollup = (
+        {"contexts": {"totalCount": len(nodes) if total is None else total, "nodes": list(nodes)}}
+        if nodes or total
+        else None
+    )
+    return json.dumps({"data": {"repository": {"object": {"statusCheckRollup": rollup}}}})
+
+
+def check_run(
+    name: str, conclusion: str | None = None, check_id: int = 1, run_id: int | None = 9
+) -> dict[str, object]:
+    return {
+        "kind": "CheckRun",
+        "databaseId": check_id,
+        "name": name,
+        "status": "IN_PROGRESS" if conclusion is None else "COMPLETED",
+        "conclusion": conclusion,
+        "detailsUrl": f"https://github.com/o/r/actions/runs/{run_id}/job/{check_id}",
+        "checkSuite": {"workflowRun": None if run_id is None else {"databaseId": run_id}},
+    }
+
+
+def status_context(context: str, state: str) -> dict[str, object]:
+    return {
+        "kind": "StatusContext",
+        "context": context,
+        "state": state,
+        "targetUrl": f"https://ci.example/{context}",
+    }
