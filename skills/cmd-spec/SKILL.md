@@ -1,6 +1,6 @@
 ---
-name: spec
-description: "Start spec-driven development: write a structured specification before writing code. Use when the user types /agent-skills:spec, or when helper output names /agent-skills:spec for an issue."
+name: cmd-spec
+description: "Start spec-driven development: write a structured specification before writing code. Use when the user types /agent-skills:cmd-spec, or when helper output names /agent-skills:cmd-spec for an issue."
 effort: high
 ---
 
@@ -26,4 +26,4 @@ Save the spec as SPEC.md in the project root and confirm with the user before pr
 
 ## In Codex
 
-Codex loads this file as the skill `$agent-skills:spec`. Read `${CLAUDE_PLUGIN_ROOT}` as the plugin root, which is two directories above this file. Read a skill name such as `agent-skills:incremental-implementation` as the Codex skill of the same name, and a command `/agent-skills:<name>` in helper output as `$agent-skills:<name>`. Keep the `/agent-skills:` form in text that you post to GitHub, because Claude Code sessions read it too. Where this file names a Claude Code tool that Codex does not have, do the same step with the closest Codex tool. For `AskUserQuestion`, ask the user in chat.
+Codex loads this file as the skill `$agent-skills:cmd-spec`. The text the user typed after it is `$ARGUMENTS`. The text the user typed after it is `$ARGUMENTS`. Read `${CLAUDE_PLUGIN_ROOT}` as the plugin root, which is two directories above this file. Read a skill name such as `agent-skills:incremental-implementation` as the Codex skill of the same name, and a command `/agent-skills:<name>` in helper output as `$agent-skills:<name>`. Keep the `/agent-skills:` form in text that you post to GitHub, because Claude Code sessions read it too. Where this file names a Claude Code tool that Codex does not have, do the same step with the closest Codex tool. For `AskUserQuestion`, ask the user in chat.

@@ -36,12 +36,12 @@ Personas in `agents/` stay Claude Code-specific.
 
 ## Commands
 
-Each stage is one skill, `skills/cmd-<stage>/SKILL.md`, whose frontmatter `name` is the stage. Claude Code and Codex both read that one file. Type the stage where you would type the slash command in Claude Code:
+Each stage is one skill, `skills/cmd-<stage>/SKILL.md`. Claude Code and Codex both read that one file and name the stage after its folder:
 
 | Claude Code | Codex |
 |---|---|
-| `/agent-skills:build #226` | `$agent-skills:build #226` |
-| `/agent-skills:review issue #219, PR #290` | `$agent-skills:review issue #219, PR #290` |
-| `/agent-skills:<stage> <arguments>` | `$agent-skills:<stage> <arguments>` |
+| `/agent-skills:cmd-build #226` | `$agent-skills:cmd-build #226` |
+| `/agent-skills:cmd-review issue #219, PR #290` | `$agent-skills:cmd-review issue #219, PR #290` |
+| `/agent-skills:cmd-<stage> <arguments>` | `$agent-skills:cmd-<stage> <arguments>` |
 
 Codex and Claude Code may start spec, plan, build and review by themselves, for example when helper output names the next stage. Only a person starts next and setup-workflow: their `agents/openai.yaml` turns off implicit invocation, and their frontmatter sets `disable-model-invocation`. When you add a stage, add it to `STAGES` in `scripts/validate-commands.js`, which checks each stage's name and flags.

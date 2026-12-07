@@ -1,6 +1,6 @@
 ---
-name: review
-description: "Conduct a five-axis code review: correctness, readability, architecture, security, performance. Use when the user types /agent-skills:review, or when helper output names /agent-skills:review for a pull request."
+name: cmd-review
+description: "Conduct a five-axis code review: correctness, readability, architecture, security, performance. Use when the user types /agent-skills:cmd-review, or when helper output names /agent-skills:cmd-review for a pull request."
 effort: high
 ---
 
@@ -25,4 +25,4 @@ Handle the findings with the steps in `${CLAUDE_PLUGIN_ROOT}/references/workflow
 
 ## In Codex
 
-Codex loads this file as the skill `$agent-skills:review`. Read `${CLAUDE_PLUGIN_ROOT}` as the plugin root, which is two directories above this file. Read a skill name such as `agent-skills:incremental-implementation` as the Codex skill of the same name, and a command `/agent-skills:<name>` in helper output as `$agent-skills:<name>`. Keep the `/agent-skills:` form in text that you post to GitHub, because Claude Code sessions read it too. Where this file names a Claude Code tool that Codex does not have, do the same step with the closest Codex tool. For `AskUserQuestion`, ask the user in chat.
+Codex loads this file as the skill `$agent-skills:cmd-review`. The text the user typed after it is `$ARGUMENTS`. The text the user typed after it is `$ARGUMENTS`. Read `${CLAUDE_PLUGIN_ROOT}` as the plugin root, which is two directories above this file. Read a skill name such as `agent-skills:incremental-implementation` as the Codex skill of the same name, and a command `/agent-skills:<name>` in helper output as `$agent-skills:<name>`. Keep the `/agent-skills:` form in text that you post to GitHub, because Claude Code sessions read it too. Where this file names a Claude Code tool that Codex does not have, do the same step with the closest Codex tool. For `AskUserQuestion`, ask the user in chat.

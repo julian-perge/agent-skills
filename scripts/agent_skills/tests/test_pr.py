@@ -66,14 +66,14 @@ class ReviewLineTest(unittest.TestCase):
         self.assertEqual(
             line,
             (
-                "/agent-skills:review issue #43, PR #60, spec spec/35-x.md, standard "
+                "/agent-skills:cmd-review issue #43, PR #60, spec spec/35-x.md, standard "
                 "CODING_STANDARDS.md"
             ),
         )
 
     def test_parts_with_no_value_are_left_out(self) -> None:
         line = review_line(33, TaskMatch(None, "none"), SpecMatch(None, "none", False), None)
-        self.assertEqual(line, "/agent-skills:review PR #33")
+        self.assertEqual(line, "/agent-skills:cmd-review PR #33")
 
 
 class PrVerbTest(unittest.TestCase):
@@ -118,7 +118,7 @@ class PrVerbTest(unittest.TestCase):
             [
                 "Check out: gh pr checkout 278",
                 (
-                    "Review: /agent-skills:review issue #273, PR #278, spec "
+                    "Review: /agent-skills:cmd-review issue #273, PR #278, spec "
                     "spec/107-ui-foundation.md, standard CODING_STANDARDS.md"
                 ),
             ],
@@ -130,7 +130,7 @@ class PrVerbTest(unittest.TestCase):
         self.assertIn("- Task: none\n", out)
         self.assertEqual(
             out.splitlines()[-1],
-            "Review: /agent-skills:review PR #33, standard CODING_STANDARDS.md",
+            "Review: /agent-skills:cmd-review PR #33, standard CODING_STANDARDS.md",
         )
         self.assertEqual(len(runner.gh_calls()), 1)
 

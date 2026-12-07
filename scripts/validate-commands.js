@@ -42,12 +42,12 @@ function stageProblems(stage) {
   if (yamlErrors.length) return yamlErrors.map(message => `${rel}: ${message}`);
   const fm = parseFrontmatter(content) ?? {};
   const problems = [];
-  if (fm.name !== stage) problems.push(`${rel}: name is '${fm.name}', not '${stage}', so Claude Code would not offer /agent-skills:${stage}`);
+  if (fm.name !== `cmd-${stage}`) problems.push(`${rel}: name is '${fm.name}', not 'cmd-${stage}', the name of its folder`);
   if (!fm.description) problems.push(`${rel}: no description`);
   const modelOff = String(fm['disable-model-invocation']) === 'true';
-  if (MODEL_STARTS.has(stage) && modelOff) problems.push(`${rel}: sets disable-model-invocation, so the Skill tool cannot start /agent-skills:${stage}`);
-  if (USER_ONLY.has(stage) && !modelOff) problems.push(`${rel}: needs disable-model-invocation: true, so only a person starts /agent-skills:${stage}`);
-  if (String(fm['user-invocable']) === 'false') problems.push(`${rel}: sets user-invocable: false, so a person cannot type /agent-skills:${stage}`);
+  if (MODEL_STARTS.has(stage) && modelOff) problems.push(`${rel}: sets disable-model-invocation, so the Skill tool cannot start /agent-skills:cmd-${stage}`);
+  if (USER_ONLY.has(stage) && !modelOff) problems.push(`${rel}: needs disable-model-invocation: true, so only a person starts /agent-skills:cmd-${stage}`);
+  if (String(fm['user-invocable']) === 'false') problems.push(`${rel}: sets user-invocable: false, so a person cannot type /agent-skills:cmd-${stage}`);
   return problems;
 }
 

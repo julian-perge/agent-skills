@@ -122,11 +122,11 @@ Each stage is a skill in `skills/cmd-<stage>/`. Claude Code offers it as a slash
 
 | Command | Skill Invoked |
 |---------|---------------|
-| `/agent-skills:spec` | spec-driven-development |
-| `/agent-skills:plan` | planning-and-task-breakdown |
-| `/agent-skills:build` | planning-and-task-breakdown (when there is no plan) → incremental-implementation, plus test-driven-development when a task changes code (whole plan) |
-| `/agent-skills:build one` | incremental-implementation, plus test-driven-development when the task changes code (next task only) |
-| `/agent-skills:review` | code-review-and-quality |
+| `/agent-skills:cmd-spec` | spec-driven-development |
+| `/agent-skills:cmd-plan` | planning-and-task-breakdown |
+| `/agent-skills:cmd-build` | planning-and-task-breakdown (when there is no plan) → incremental-implementation, plus test-driven-development when a task changes code (whole plan) |
+| `/agent-skills:cmd-build one` | incremental-implementation, plus test-driven-development when the task changes code (next task only) |
+| `/agent-skills:cmd-review` | code-review-and-quality |
 
 ## Using References
 

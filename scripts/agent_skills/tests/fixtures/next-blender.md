@@ -4,7 +4,7 @@
 
 | # | Title | Command |
 | --- | --- | --- |
-| #31 (frontier) | The appearance panel says nothing when a cache definition fails to decode | `/agent-skills:build #31` |
+| #31 (frontier) | The appearance panel says nothing when a cache definition fails to decode | `/agent-skills:cmd-build #31` |
 
 Left out: none.
 
@@ -23,7 +23,7 @@ Left out: 1 row.
 ## Next
 
 ```
-/agent-skills:build #31
+/agent-skills:cmd-build #31
 ```
 
 ## Guesses

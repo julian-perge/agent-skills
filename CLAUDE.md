@@ -11,7 +11,7 @@ This is the agent-skills project — a collection of production-grade engineerin
 ```
 skills/       → Core skills (SKILL.md per directory)
 agents/       → Reusable agent personas (code-reviewer)
-skills/cmd-*/ → Stage skills, offered as /agent-skills:spec, plan, build, review, next, setup-workflow
+skills/cmd-*/ → Stage skills, offered as /agent-skills:cmd-spec, cmd-plan, cmd-build, cmd-review, cmd-next, cmd-setup-workflow
 references/   → Supplementary checklists (testing, performance, security, accessibility, observability)
 evals/        → Skill eval cases + framework (see evals/README.md)
 docs/         → Setup guides for different tools

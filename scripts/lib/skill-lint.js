@@ -86,18 +86,14 @@ const REQUIRED_SECTIONS = [
 // Every entry must have a documented reason.
 const SECTION_EXEMPT_SKILLS = {};
 
-// A skills/cmd-<stage>/ directory holds the one source of the /agent-skills:<stage>
-// command for every host. Its frontmatter name is the stage, because Claude Code
-// takes the command name from `name`. validate-commands.js checks the stages.
+// A skills/cmd-<stage>/ directory holds the one source of the
+// /agent-skills:cmd-<stage> command for every host. validate-commands.js checks
+// the stages.
 const STAGE_PREFIX = 'cmd-';
 const STAGE_FRONTMATTER_KEYS = new Set(['disable-model-invocation', 'user-invocable', 'effort']);
 
 function isStageSkill(dirName) {
   return dirName.startsWith(STAGE_PREFIX);
-}
-
-function skillName(dirName) {
-  return isStageSkill(dirName) ? dirName.slice(STAGE_PREFIX.length) : dirName;
 }
 
 // Regex patterns that indicate an explicit cross-skill reference.
@@ -389,8 +385,8 @@ function lintSkillContent(dirName, content, knownSkills) {
 
   if (!fm.name) {
     errors.push("Frontmatter missing required field: 'name'");
-  } else if (fm.name !== skillName(dirName)) {
-    errors.push(`Frontmatter name '${fm.name}' does not match directory name '${dirName}'${isStageSkill(dirName) ? ` (a stage skill takes the name '${skillName(dirName)}')` : ''}`);
+  } else if (fm.name !== dirName) {
+    errors.push(`Frontmatter name '${fm.name}' does not match directory name '${dirName}'`);
   }
 
   if (!KEBAB_CASE.test(dirName)) {
@@ -648,7 +644,6 @@ module.exports = {
   lintSkillLayout,
   lintSkill,
   isStageSkill,
-  skillName,
   lintPersonaContent,
   lintPersona,
 };

@@ -1,6 +1,6 @@
 ---
-name: setup-workflow
-description: "Set up this repo for the /agent-skills workflow (idea, interview, spec, plan, build, review), or migrate it there from an older skill plugin. Safe to re-run. Use when the user types /agent-skills:setup-workflow."
+name: cmd-setup-workflow
+description: "Set up this repo for the /agent-skills workflow (idea, interview, spec, plan, build, review), or migrate it there from an older skill plugin. Safe to re-run. Use when the user types /agent-skills:cmd-setup-workflow."
 disable-model-invocation: true
 ---
 
@@ -36,7 +36,7 @@ Build the gap table. One row per artifact, one state per row:
 | Agent file `## Workflow` block | missing, current, stale (an `## Agent skills` block still exists, or the block says "Read `docs/agents/workflow.md` before any `/agent-skills` command.", or it says "Read all of `docs/agents/workflow.md` before other work in this repo." with no "do not read that file in a stage") |
 | Agent file `## Every task` verify line | missing, current |
 | Claude Code loads `AGENTS.md` (`agent-skills doctor` exits 0) | missing, current |
-| `docs/agents/workflow.md` | missing, current, stale (names old stage skills, says specs live in issues, or has no rule that a stage ends by printing the next command with real values, or GitHub mode has no `## Helpers` section, or GitHub mode says "Report every guess and every gap you accepted" with no `agent-skills decide`, or says `tasks/plan.md` holds the plan's decisions, or GitHub mode has no rule about closing keywords under Reports, or its `auto` pull request does not close the source issue, or it says "`/agent-skills:build` reads one argument", or it has no `## Unattended run` section, or files mode has no `## Checks` section), foreign (owner-written, different shape) |
+| `docs/agents/workflow.md` | missing, current, stale (names old stage skills, names a stage command without its `cmd-` prefix such as `/agent-skills:build`, says specs live in issues, or has no rule that a stage ends by printing the next command with real values, or GitHub mode has no `## Helpers` section, or GitHub mode says "Report every guess and every gap you accepted" with no `agent-skills decide`, or says `tasks/plan.md` holds the plan's decisions, or GitHub mode has no rule about closing keywords under Reports, or its `auto` pull request does not close the source issue, or it says "`/agent-skills:cmd-build` reads one argument", or it has no `## Unattended run` section, or files mode has no `## Checks` section), foreign (owner-written, different shape) |
 | `docs/agents/issue-tracker.md` | missing, current, stale (still has the triage, "When a skill says" or wayfinding sections, reads issues with raw `gh` where the seed names an `agent-skills` verb, or has a frontier query without the `ready-for-agent` condition) |
 | `docs/agents/triage-labels.md`, `docs/agents/domain.md` | absent, present (to fold and delete) |
 | `tasks/` in `.gitignore` | missing, current |
@@ -52,7 +52,7 @@ First print the gap table with one line of evidence per row. Then one `AskUserQu
 - **No agent file**: create `AGENTS.md` plus a `CLAUDE.md` holding `@AGENTS.md` (recommended), or `CLAUDE.md` alone.
 - **No verify command found, or several**: which single command proves a change? Offer the candidates found.
 - **Unattended run**: the unit of a pause (one source issue in GitHub mode or one plan in file mode is recommended) and the subagent cap. Ask these two in a second call when the first one is full.
-- **Open wayfinder issues found**: leave them and keep the older skill plugin enabled until they close (recommended), or convert them now. Converting means the user settles each open decision ticket with `/agent-skills:interview-me`, then runs `/agent-skills:spec` with a capability map. This command converts nothing itself.
+- **Open wayfinder issues found**: leave them and keep the older skill plugin enabled until they close (recommended), or convert them now. Converting means the user settles each open decision ticket with `/agent-skills:interview-me`, then runs `/agent-skills:cmd-spec` with a capability map. This command converts nothing itself.
 
 ### 4. Draft and confirm
 
@@ -67,7 +67,7 @@ Rules for every edit: edit the existing file; update a block in place; keep owne
   ```markdown
   ## Workflow
 
-  - Tasks are tracked in GitHub Issues for <owner>/<repo>, with the `gh` CLI. `/agent-skills:plan` creates one sub-issue per task. `tasks/` is git-ignored scratch.
+  - Tasks are tracked in GitHub Issues for <owner>/<repo>, with the `gh` CLI. `/agent-skills:cmd-plan` creates one sub-issue per task. `tasks/` is git-ignored scratch.
   - Specs are files at `spec/<issue>-<slug>.md`, not `SPEC.md`.
   - ADRs go in `docs/adr/`. Read `GLOSSARY.md` and `docs/adr/` (those that exist) before design work.
   - Start each `/agent-skills` stage with `agent-skills brief <stage> <n>`. It prints every rule of `docs/agents/workflow.md` that the stage needs, so do not read that file in a stage. Before other work in this repo, read all of `docs/agents/workflow.md`.
@@ -104,12 +104,12 @@ Done when all eight hold. Run them; do not assume.
 Report one table: each artifact, and **written**, **deleted**, **left** or **declined**. Then:
 
 - Existing `ready-for-agent` issues stay valid. Report the sections they lack, such as a verification line or a `Spec` line, and convert nothing.
-- GitHub mode: tell the user that `/agent-skills:next` lists the PRs to review, the tasks to build and the issues to spec or plan, each with the command to paste.
+- GitHub mode: tell the user that `/agent-skills:cmd-next` lists the PRs to review, the tasks to build and the issues to spec or plan, each with the command to paste.
 - Name the open wayfinder issues, the old-flow helper scripts and any issue text that names an old skill. The user decides each one.
-- Name the two unproven parts, for the user to dry-run on one small feature: `/agent-skills:plan` creating sub-issues, and `/agent-skills:build <source issue>` running every tracker task on one branch.
+- Name the two unproven parts, for the user to dry-run on one small feature: `/agent-skills:cmd-plan` creating sub-issues, and `/agent-skills:cmd-build <source issue>` running every tracker task on one branch.
 - Tell the user the last step, to do by hand after three issues pass through the new flow and no wayfinder issue is open: set the older skill plugin to `false` under `enabledPlugins` in the repo's `.claude/settings.json`. Say that it is unverified that a project-level `false` overrides a user-level `true`.
 - Print the survey prompt from `${CLAUDE_PLUGIN_ROOT}/references/workflow/survey-prompt.md`.
 
 ## In Codex
 
-Codex loads this file as the skill `$agent-skills:setup-workflow`. Read `${CLAUDE_PLUGIN_ROOT}` as the plugin root, which is two directories above this file. Read a skill name such as `agent-skills:incremental-implementation` as the Codex skill of the same name, and a command `/agent-skills:<name>` in helper output as `$agent-skills:<name>`. Keep the `/agent-skills:` form in text that you post to GitHub, because Claude Code sessions read it too. Where this file names a Claude Code tool that Codex does not have, do the same step with the closest Codex tool. For `AskUserQuestion`, ask the user in chat.
+Codex loads this file as the skill `$agent-skills:cmd-setup-workflow`. The text the user typed after it is `$ARGUMENTS`. The text the user typed after it is `$ARGUMENTS`. Read `${CLAUDE_PLUGIN_ROOT}` as the plugin root, which is two directories above this file. Read a skill name such as `agent-skills:incremental-implementation` as the Codex skill of the same name, and a command `/agent-skills:<name>` in helper output as `$agent-skills:<name>`. Keep the `/agent-skills:` form in text that you post to GitHub, because Claude Code sessions read it too. Where this file names a Claude Code tool that Codex does not have, do the same step with the closest Codex tool. For `AskUserQuestion`, ask the user in chat.

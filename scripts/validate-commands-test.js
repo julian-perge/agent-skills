@@ -31,8 +31,8 @@ function writeStage(root, stage, keys) {
 
 function stageKeys(stage) {
   return [
-    `name: ${stage}`,
-    `description: Runs ${stage}. Use when the user types /agent-skills:${stage}.`,
+    `name: cmd-${stage}`,
+    `description: Runs ${stage}. Use when the user types /agent-skills:cmd-${stage}.`,
     ...(USER_ONLY.includes(stage) ? ['disable-model-invocation: true'] : []),
   ];
 }
@@ -93,10 +93,10 @@ test('a missing stage skill fails', () => {
   assertFails(root, /no stage skill at skills\/cmd-review\/SKILL\.md/);
 });
 
-test('a stage named after its directory fails', () => {
+test('a stage whose name is not its folder fails', () => {
   const root = makeSandbox();
-  writeStage(root, 'plan', ['name: cmd-plan', 'description: Plans. Use when asked.']);
-  assertFails(root, /name is 'cmd-plan', not 'plan'/);
+  writeStage(root, 'plan', ['name: plan', 'description: Plans. Use when asked.']);
+  assertFails(root, /name is 'plan', not 'cmd-plan'/);
 });
 
 for (const stage of MODEL_STARTS) {
@@ -123,7 +123,7 @@ test('user-invocable: false fails, because a person could not type the stage', (
 
 test('a stage skill with invalid YAML frontmatter fails', () => {
   const root = makeSandbox();
-  writeStage(root, 'spec', ['name: spec', 'description: Spec: write one. Use when asked.']);
+  writeStage(root, 'spec', ['name: cmd-spec', 'description: Spec: write one. Use when asked.']);
   assertFails(root, /skills\/cmd-spec\/SKILL\.md: /);
 });
 

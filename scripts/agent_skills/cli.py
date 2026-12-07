@@ -126,7 +126,7 @@ def workflow_text(root: Path) -> str:
     path = root / GATE_FILE
     if not path.is_file():
         raise CliError(
-            "No docs/agents/workflow.md in this repo. Run /agent-skills:setup-workflow first."
+            "No docs/agents/workflow.md in this repo. Run /agent-skills:cmd-setup-workflow first."
         )
     return path.read_text()
 
@@ -171,20 +171,20 @@ def next_cmd_verb(gh: GitHub, args: argparse.Namespace) -> str:
     if args.whole and args.stage != "build":
         raise CliError("--whole goes with the build stage only.")
     if args.stage == "spec":
-        return f"/agent-skills:spec #{number}\n"
+        return f"/agent-skills:cmd-spec #{number}\n"
     if args.stage == "build":
         _, subs = gh.sub_issues(number)
         result = tracker.frontier(subs)
         if result.number is None:
             raise CliError(f"No frontier for #{number}: {result.reason}.", REFUSED)
-        return f"/agent-skills:build #{number if args.whole else result.number}\n"
+        return f"/agent-skills:cmd-build #{number if args.whole else result.number}\n"
     if args.stage == "plan":
         spec = tracker.spec_for(gh.task_issue(number), spec_files(checkout_root(gh)))
         if spec.path is None:
             raise CliError(render.spec_problem(number, spec) + ".", REFUSED)
         if spec.guess:
             print(render.spec_guess_note(spec), file=sys.stderr)
-        return f"/agent-skills:plan #{number}, spec {spec.path}\n"
+        return f"/agent-skills:cmd-plan #{number}, spec {spec.path}\n"
     _, task, _, spec, standard = pr_parts(gh, number)
     for note in render.review_notes(task, spec, standard):
         print(note, file=sys.stderr)
@@ -231,7 +231,7 @@ def workflow_block(text: str) -> str | None:
 def preflight(root: Path) -> None:
     if not (root / "docs" / "agents" / "workflow.md").is_file():
         raise CliError(
-            "No docs/agents/workflow.md in this repo. Run /agent-skills:setup-workflow first."
+            "No docs/agents/workflow.md in this repo. Run /agent-skills:cmd-setup-workflow first."
         )
     for name in ("AGENTS.md", "CLAUDE.md"):
         path = root / name

@@ -1,6 +1,6 @@
 ---
-name: build
-description: "Implement the plan incrementally, with build, test, verify and commit for each task. Runs every pending task. Add `one` to stop after the next task. Use when the user types /agent-skills:build, or when helper output names /agent-skills:build for an issue."
+name: cmd-build
+description: "Implement the plan incrementally, with build, test, verify and commit for each task. Runs every pending task. Add `one` to stop after the next task. Use when the user types /agent-skills:cmd-build, or when helper output names /agent-skills:cmd-build for an issue."
 effort: medium
 ---
 
@@ -39,4 +39,4 @@ For a whole plan (the issue has open sub-issues, or a repo with no issue tracker
 
 ## In Codex
 
-Codex loads this file as the skill `$agent-skills:build`. Read `${CLAUDE_PLUGIN_ROOT}` as the plugin root, which is two directories above this file. Read a skill name such as `agent-skills:incremental-implementation` as the Codex skill of the same name, and a command `/agent-skills:<name>` in helper output as `$agent-skills:<name>`. Keep the `/agent-skills:` form in text that you post to GitHub, because Claude Code sessions read it too. Where this file names a Claude Code tool that Codex does not have, do the same step with the closest Codex tool. For `AskUserQuestion`, ask the user in chat.
+Codex loads this file as the skill `$agent-skills:cmd-build`. The text the user typed after it is `$ARGUMENTS`. The text the user typed after it is `$ARGUMENTS`. Read `${CLAUDE_PLUGIN_ROOT}` as the plugin root, which is two directories above this file. Read a skill name such as `agent-skills:incremental-implementation` as the Codex skill of the same name, and a command `/agent-skills:<name>` in helper output as `$agent-skills:<name>`. Keep the `/agent-skills:` form in text that you post to GitHub, because Claude Code sessions read it too. Where this file names a Claude Code tool that Codex does not have, do the same step with the closest Codex tool. For `AskUserQuestion`, ask the user in chat.

@@ -1,6 +1,6 @@
 # Review: handle the findings
 
-`/agent-skills:review` and `agent-skills brief review <pr>` take the steps of a review from this file, and no other file copies them. They apply in a repo whose `docs/agents/workflow.md` tracks tasks in GitHub Issues. A repo with no GitHub remote changes some steps, as the last section says.
+`/agent-skills:cmd-review` and `agent-skills brief review <pr>` take the steps of a review from this file, and no other file copies them. They apply in a repo whose `docs/agents/workflow.md` tracks tasks in GitHub Issues. A repo with no GitHub remote changes some steps, as the last section says.
 
 ## Terms
 
@@ -11,7 +11,7 @@
 
 ## Who does which step
 
-- **A review session that the user started with `/agent-skills:review`:** it does every step.
+- **A review session that the user started with `/agent-skills:cmd-review`:** it does every step.
 - **A reviewer subagent:** the build session or the main session of an unattended run starts it as one `agent-skills:code-reviewer` subagent, with the whole output of `agent-skills brief review <pr>`. It does steps 1 to 7 and asks the user nothing. It never runs `agent-skills land` and never merges. It ends with the report that the paragraph after the steps names.
 - **The main session that started the reviewer subagent:** it asks the user about the choices that the subagent returns, applies the answers, does step 7 for the commits it pushes, starts a new reviewer subagent when step 6 says so, and does step 8. It does not post the review decision itself, because it wrote the code.
 
@@ -26,7 +26,7 @@
 5. Tick each acceptance criterion that step 1 found met: run `agent-skills ac <task> --tick <list>`.
 6. Post the review decision with `agent-skills decide <issue> --from review --pr <pr> --reviewer <text>`, with the body on stdin: each answer the user gave and its reason, then the guesses and gaps you accepted under `#### Guesses and gaps`. List there each finding from step 2 or 4 that had more than one fix, with the option you applied, so the user can revert it. Post on the task issue, or on the source issue when later tasks need the decision. When the session has nothing to record, post "No findings and no decisions.", because `agent-skills land` merges only a pull request that has this comment. When the pull request closes no issue, post on the pull request itself: `agent-skills decide <pr> --from review --pr <pr> --reviewer <text>`.
    - The decision comes from a reviewer that did not write the code at the PR head, and `--reviewer` names it. The comment records the PR head and the reviewer. The reviewer identity is recorded, not verified.
-   - A reviewer that committed no fix in step 2 or 4 and returns no choice posts the decision itself: a review session with `--reviewer "/agent-skills:review session"`, a reviewer subagent with `--reviewer "agent-skills:code-reviewer subagent"`.
+   - A reviewer that committed no fix in step 2 or 4 and returns no choice posts the decision itself: a review session with `--reviewer "/agent-skills:cmd-review session"`, a reviewer subagent with `--reviewer "agent-skills:code-reviewer subagent"`.
    - A reviewer subagent that returns choices posts no decision, because the main session still applies the answers. The main session adds each answer and its reason to the decision body, and starts the new subagent that the next item names, also when the answers changed no code.
    - A reviewer that committed fixes wrote part of the code, so it posts no decision. A review session starts one new `agent-skills:code-reviewer` subagent. A reviewer subagent returns the decision body instead, and the main session starts the new subagent, because a subagent cannot start one. The new subagent gets the whole output of `agent-skills brief review <pr>`, the commits after the first review and the decision body. It reviews those commits. When it finds no Critical or Required finding, it posts the body with `--reviewer "agent-skills:code-reviewer subagent"`. Otherwise it returns its findings, posts nothing, and its findings go through these steps again.
    - A push after the decision needs a new review and a new decision, unless the patch-id of the PR change is unchanged. `agent-skills land` refuses a decision whose `Reviewed head:` has a different change.

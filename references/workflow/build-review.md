@@ -1,6 +1,6 @@
 # Build: start the review
 
-The `/agent-skills:build` command reads this file when its pull request is open and no choice waits for the user. It applies in a repo whose `docs/agents/workflow.md` tracks tasks in GitHub Issues. The review steps are in `review-steps.md` in this folder, and `agent-skills brief review <pr>` prints them.
+The `/agent-skills:cmd-build` command reads this file when its pull request is open and no choice waits for the user. It applies in a repo whose `docs/agents/workflow.md` tracks tasks in GitHub Issues. The review steps are in `review-steps.md` in this folder, and `agent-skills brief review <pr>` prints them.
 
 ## Start the review subagent
 

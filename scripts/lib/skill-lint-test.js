@@ -91,7 +91,7 @@ test('a skill claiming its own exemption without being allowlisted fails loud', 
 const stageSkill = (name, extraKeys) => [
   '---',
   `name: ${name}`,
-  'description: Implements the plan. Use when the user types /agent-skills:build.',
+  'description: Implements the plan. Use when the user types /agent-skills:cmd-build.',
   ...extraKeys,
   '---',
   '',
@@ -99,20 +99,20 @@ const stageSkill = (name, extraKeys) => [
   '',
 ].join('\n');
 
-test('a stage skill takes the stage as its name, may set the Claude Code keys and skips the sections', () => {
-  const content = stageSkill('build', ['disable-model-invocation: true', 'user-invocable: false', 'effort: high']);
+test('a stage skill may set the Claude Code keys and skips the sections', () => {
+  const content = stageSkill('cmd-build', ['disable-model-invocation: true', 'user-invocable: false', 'effort: high']);
   const { errors, exempt } = lintSkillContent('cmd-build', content, KNOWN);
   assert.equal(exempt, true);
   assert.deepEqual(errors, []);
 });
 
-test('a stage skill named after its directory fails and names the stage', () => {
-  const { errors } = lintSkillContent('cmd-build', stageSkill('cmd-build', []), KNOWN);
-  assert.equal(errors.filter(e => /a stage skill takes the name 'build'/.test(e)).length, 1);
+test('a stage skill still takes its directory name', () => {
+  const { errors } = lintSkillContent('cmd-build', stageSkill('build', []), KNOWN);
+  assert.equal(errors.filter(e => /does not match directory name 'cmd-build'/.test(e)).length, 1);
 });
 
 test('a stage skill still rejects other vendor keys', () => {
-  const content = stageSkill('build', ['model: opus']);
+  const content = stageSkill('cmd-build', ['model: opus']);
   const { errors } = lintSkillContent('cmd-build', content, KNOWN);
   assert.deepEqual(errors.filter(e => /Frontmatter key 'model'/.test(e)).length, 1);
 });

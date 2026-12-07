@@ -445,7 +445,7 @@ class BriefVerbTest(unittest.TestCase):
         code, out, err, runner = self.run_cli(["brief", "build", "35"], "issue-blender-35.json")
         self.assertEqual(code, 2)
         self.assertEqual(out, "")
-        self.assertIn("/agent-skills:setup-workflow", err)
+        self.assertIn("/agent-skills:cmd-setup-workflow", err)
         self.assertEqual(runner.gh_calls(), [])
 
     def test_an_unknown_stage_is_a_usage_error(self) -> None:
