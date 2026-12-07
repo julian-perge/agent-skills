@@ -118,21 +118,15 @@ Load an agent definition when you need specialized review. For example, ask your
 
 ## Using Commands
 
-The `.claude/commands/` directory contains slash commands for Claude Code:
+Each stage is a skill in `skills/cmd-<stage>/`. Claude Code offers it as a slash command:
 
 | Command | Skill Invoked |
 |---------|---------------|
-| `/spec` | spec-driven-development |
-| `/plan` | planning-and-task-breakdown |
-| `/build` | planning-and-task-breakdown (when there is no plan) → incremental-implementation, plus test-driven-development when a task changes code (whole plan) |
-| `/build one` | incremental-implementation, plus test-driven-development when the task changes code (next task only) |
-| `/review` | code-review-and-quality |
-
-> **Note:** When installed as a Claude Code plugin you may see a warning like
-> _"Default commands/ folder is ignored because the manifest sets 'commands'"_.
-> This is expected. The root `commands/` directory belongs to the Antigravity CLI
-> and is intentionally separate from `.claude/commands/`. All Claude Code slash
-> commands load correctly from `.claude/commands/`; the warning is cosmetic.
+| `/agent-skills:spec` | spec-driven-development |
+| `/agent-skills:plan` | planning-and-task-breakdown |
+| `/agent-skills:build` | planning-and-task-breakdown (when there is no plan) → incremental-implementation, plus test-driven-development when a task changes code (whole plan) |
+| `/agent-skills:build one` | incremental-implementation, plus test-driven-development when the task changes code (next task only) |
+| `/agent-skills:review` | code-review-and-quality |
 
 ## Using References
 

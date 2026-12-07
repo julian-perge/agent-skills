@@ -1,244 +1,90 @@
 #!/usr/bin/env node
-/**
- * validate-commands.js
- *
- * Guards against silent drift across the three slash-command directories:
- *   .claude/commands/  (.md — Claude Code)
- *   .gemini/commands/  (.toml — Gemini CLI)
- *   commands/          (.toml — Antigravity CLI)
- *
- * Checks (errors block CI):
- *   - Every command present in one directory exists in all three
- *   - The 'description' field is identical across all three equivalents
- *   - Claude command frontmatter is valid YAML, not merely splittable
- *
- * What this does NOT check:
- *   Prompt body differences are intentional — each tool has its own
- *   syntax ($ARGUMENTS, agent-skills: prefixes, GEMINI.md vs CLAUDE.md).
- *
- * Exit codes: 0 = all clear, 1 = one or more errors
- */
-
 'use strict';
 
-const fs   = require('fs');
+const fs = require('fs');
 const path = require('path');
-
-// The same frontmatter-validity rules validate-skills applies to SKILL.md.
-// Description extraction shares the top-level frontmatter reader with skills.
-// YAML validity is checked separately because Claude Code parses frontmatter
-// when the command is loaded. The #494 thread verified all 25 SKILL.md files
-// and the command files by hand; this makes the second half a check too.
 const { frontmatterYamlErrors, parseFrontmatter } = require(path.join(__dirname, 'lib', 'skill-lint.js'));
-
-// ─── Config ───────────────────────────────────────────────────────────────────
 
 const ROOT = path.resolve(__dirname, '..');
 
-const DIRS = {
-  claude:     { dir: path.join(ROOT, '.claude', 'commands'), ext: '.md'   },
-  gemini:     { dir: path.join(ROOT, '.gemini', 'commands'), ext: '.toml' },
-  antigravity:{ dir: path.join(ROOT, 'commands'),            ext: '.toml' },
-};
+const MODEL_STARTS = new Set(['spec', 'plan', 'build', 'review']);
+const USER_ONLY = new Set(['next', 'setup-workflow']);
+const STAGES = [...MODEL_STARTS, ...USER_ONLY].sort();
 
-// Commands where the file stem differs between Claude and the TOML dirs.
-// Key = Claude stem, value = TOML stem.
-const NAME_MAP = {
-  plan: 'planning',
-};
-const NAME_MAP_REVERSE = Object.fromEntries(
-  Object.entries(NAME_MAP).map(([k, v]) => [v, k])
-);
+const COPIED_TREES = ['.claude/commands', '.gemini/commands', 'commands'];
+const COPIED_SKILL_PREFIX = path.join('.agents', 'skills');
 
-// ─── Parsers ──────────────────────────────────────────────────────────────────
-
-function descriptionFromMd(filePath) {
-  const content = fs.readFileSync(filePath, 'utf8');
-  return parseFrontmatter(content)?.description ?? null;
+function filesUnder(relDir) {
+  const dir = path.join(ROOT, relDir);
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { recursive: true })
+    .filter(entry => fs.statSync(path.join(dir, entry)).isFile())
+    .map(entry => path.join(relDir, entry).split(path.sep).join('/'));
 }
 
-function descriptionFromToml(filePath) {
-  const content     = fs.readFileSync(filePath, 'utf8');
-  const doubleMatch = content.match(/^description\s*=\s*"((?:[^"\\]|\\.)*)"/m);
-  if (doubleMatch) return doubleMatch[1].replace(/\\"/g, '"');
-  const singleMatch = content.match(/^description\s*=\s*'([^']*)'/m);
-  return singleMatch ? singleMatch[1] : null;
+function copiedFiles() {
+  const copies = COPIED_TREES.flatMap(filesUnder);
+  const agentSkills = path.join(ROOT, COPIED_SKILL_PREFIX);
+  if (fs.existsSync(agentSkills)) {
+    for (const dir of fs.readdirSync(agentSkills).filter(name => name.startsWith('source-command-'))) {
+      copies.push(...filesUnder(path.join(COPIED_SKILL_PREFIX, dir)));
+    }
+  }
+  return copies;
 }
 
-// ─── Loader ───────────────────────────────────────────────────────────────────
-
-function loadCommands({ dir, ext }) {
-  if (!fs.existsSync(dir)) return {};
-  return Object.fromEntries(
-    fs.readdirSync(dir)
-      .filter(f => f.endsWith(ext))
-      .map(f => {
-        const stem = path.basename(f, ext);
-        const full = path.join(dir, f);
-        try {
-          const desc = ext === '.md' ? descriptionFromMd(full) : descriptionFromToml(full);
-          return [stem, desc];
-        } catch (e) {
-          console.log(`  ✗  ${stem} — cannot read file: ${e.message}`);
-          return [stem, null];
-        }
-      })
-  );
+function stageProblems(stage) {
+  const rel = `skills/cmd-${stage}/SKILL.md`;
+  const file = path.join(ROOT, rel);
+  if (!fs.existsSync(file)) return [`no stage skill at ${rel}`];
+  const content = fs.readFileSync(file, 'utf8');
+  const yamlErrors = frontmatterYamlErrors(content);
+  if (yamlErrors.length) return yamlErrors.map(message => `${rel}: ${message}`);
+  const fm = parseFrontmatter(content) ?? {};
+  const problems = [];
+  if (fm.name !== stage) problems.push(`${rel}: name is '${fm.name}', not '${stage}', so Claude Code would not offer /agent-skills:${stage}`);
+  if (!fm.description) problems.push(`${rel}: no description`);
+  const modelOff = String(fm['disable-model-invocation']) === 'true';
+  if (MODEL_STARTS.has(stage) && modelOff) problems.push(`${rel}: sets disable-model-invocation, so the Skill tool cannot start /agent-skills:${stage}`);
+  if (USER_ONLY.has(stage) && !modelOff) problems.push(`${rel}: needs disable-model-invocation: true, so only a person starts /agent-skills:${stage}`);
+  if (String(fm['user-invocable']) === 'false') problems.push(`${rel}: sets user-invocable: false, so a person cannot type /agent-skills:${stage}`);
+  return problems;
 }
 
-// ─── Main ─────────────────────────────────────────────────────────────────────
+function manifestProblems() {
+  const file = path.join(ROOT, '.claude-plugin', 'plugin.json');
+  if (!fs.existsSync(file)) return [];
+  const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+  return Object.hasOwn(manifest, 'commands')
+    ? ['.claude-plugin/plugin.json: sets "commands", but the stages live in skills/cmd-<stage>/SKILL.md']
+    : [];
+}
 
 function main() {
-  const byTool = {
-    claude:      loadCommands(DIRS.claude),
-    gemini:      loadCommands(DIRS.gemini),
-    antigravity: loadCommands(DIRS.antigravity),
-  };
+  const problems = [];
 
-  // Canonical command list: use Claude stems as the reference.
-  // Map each Claude stem to its TOML equivalent for lookup.
-  const claudeStems = Object.keys(byTool.claude).sort();
-  const allTomlStems = new Set([
-    ...Object.keys(byTool.gemini),
-    ...Object.keys(byTool.antigravity),
-  ]);
-  const allCanonicalStems = new Set([
-    ...claudeStems,
-    ...[...allTomlStems].map(s => NAME_MAP_REVERSE[s] ?? s),
-  ]);
+  console.log('Checking that no copied command tree exists...');
+  for (const copy of copiedFiles()) problems.push(`${copy}: a copied command file; the stage lives in skills/cmd-<stage>/SKILL.md`);
 
-  let errors = 0;
-
-  // ── Parity check ────────────────────────────────────────────────────────────
-  console.log('Checking command parity...');
-
-  // Commands in Claude not found in TOML dirs
-  for (const stem of claudeStems) {
-    const tomlStem = NAME_MAP[stem] ?? stem;
-    const missing  = [];
-    if (!(tomlStem in byTool.gemini))      missing.push('.gemini/commands');
-    if (!(tomlStem in byTool.antigravity)) missing.push('commands');
-    if (missing.length) {
-      console.log(`  ✗  ${stem} — missing in: ${missing.join(', ')}`);
-      errors++;
-    } else {
-      console.log(`  ✓  ${stem}${stem !== tomlStem ? ` (${tomlStem} in toml dirs)` : ''}`);
-    }
+  console.log('Checking the stage skills...');
+  for (const stage of STAGES) {
+    const found = stageProblems(stage);
+    console.log(`  ${found.length ? '✗' : '✓'}  ${stage}`);
+    problems.push(...found);
   }
-
-  // Commands in TOML dirs not found in Claude
-  for (const stem of [...allTomlStems].sort()) {
-    const claudeStem = NAME_MAP_REVERSE[stem] ?? stem;
-    if (!(claudeStem in byTool.claude)) {
-      console.log(`  ✗  ${stem} — present in toml dirs but missing in .claude/commands`);
-      errors++;
-    }
-  }
-
-  // ── Codex entry skills ──────────────────────────────────────────────────────
-  // Codex loads skills but not commands, so each Claude command has a
-  // skills/cmd-<name>/SKILL.md that tells Codex to read the command file
-  // (scripts/lib/skill-lint.js, isCommandEntrySkill).
-  console.log('\nChecking Codex entry skills...');
 
   const skillsDir = path.join(ROOT, 'skills');
-  const entryStems = fs.existsSync(skillsDir)
-    ? fs.readdirSync(skillsDir).filter(d => d.startsWith('cmd-')).map(d => d.slice('cmd-'.length)).sort()
+  const stray = fs.existsSync(skillsDir)
+    ? fs.readdirSync(skillsDir).filter(dir => dir.startsWith('cmd-') && !STAGES.includes(dir.slice(4)))
     : [];
+  for (const dir of stray) problems.push(`skills/${dir}: not a stage this validator knows; add it to STAGES`);
 
-  for (const stem of claudeStems) {
-    const entry = path.join(skillsDir, `cmd-${stem}`, 'SKILL.md');
-    const commandPath = `.claude/commands/${stem}.md`;
-    if (!fs.existsSync(entry)) {
-      console.log(`  ✗  ${stem} — no Codex entry skill at skills/cmd-${stem}/SKILL.md`);
-      errors++;
-    } else if (!fs.readFileSync(entry, 'utf8').includes(commandPath)) {
-      console.log(`  ✗  cmd-${stem} — does not name ${commandPath}`);
-      errors++;
-    } else {
-      console.log(`  ✓  cmd-${stem}`);
-    }
-  }
+  problems.push(...manifestProblems());
 
-  for (const stem of entryStems) {
-    if (!(stem in byTool.claude)) {
-      console.log(`  ✗  cmd-${stem} — no command at .claude/commands/${stem}.md`);
-      errors++;
-    }
-  }
-
-  // ── Claude frontmatter validity ─────────────────────────────────────────────
-  // Only the .md directory: the TOML dirs are parsed by a real TOML parser
-  // already, so a malformed one surfaces as a missing description above.
-  console.log('\nChecking Claude command frontmatter...');
-
-  for (const stem of claudeStems) {
-    const full = path.join(DIRS.claude.dir, `${stem}${DIRS.claude.ext}`);
-    let yamlErrors = [];
-    try {
-      yamlErrors = frontmatterYamlErrors(fs.readFileSync(full, 'utf8'));
-    } catch (e) {
-      console.log(`  ✗  ${stem} — cannot read file: ${e.message}`);
-      errors++;
-      continue;
-    }
-    if (yamlErrors.length === 0) {
-      console.log(`  ✓  ${stem}`);
-      continue;
-    }
-    console.log(`  ✗  ${stem}`);
-    for (const message of yamlErrors) {
-      console.log(`       ${message}`);
-      errors++;
-    }
-  }
-
-  // ── Description sync check ──────────────────────────────────────────────────
-  console.log('\nChecking description sync...');
-
-  for (const claudeStem of claudeStems) {
-    const tomlStem   = NAME_MAP[claudeStem] ?? claudeStem;
-    const descClaude = byTool.claude[claudeStem];
-    const descGemini = byTool.gemini[tomlStem];
-    const descAgy    = byTool.antigravity[tomlStem];
-
-    const malformed = [
-      ['.claude/commands', byTool.claude, claudeStem],
-      ['.gemini/commands', byTool.gemini, tomlStem],
-      ['commands/', byTool.antigravity, tomlStem],
-    ].filter(([, commands, stem]) => Object.prototype.hasOwnProperty.call(commands, stem) && commands[stem] == null);
-
-    if (malformed.length) {
-      console.log(`  ✗  ${claudeStem}`);
-      for (const [toolDir, , stem] of malformed) {
-        console.log(`       ${toolDir}/${stem} — missing or malformed description`);
-      }
-      errors++;
-      continue;
-    }
-
-    if (descClaude == null || descGemini == null || descAgy == null) {
-      // Missing file already flagged by parity check
-      continue;
-    }
-
-    const allMatch = descClaude === descGemini && descGemini === descAgy;
-
-    if (allMatch) {
-      console.log(`  ✓  ${claudeStem}`);
-    } else {
-      console.log(`  ✗  ${claudeStem}`);
-      console.log(`       .claude:      ${descClaude}`);
-      console.log(`       .gemini:      ${descGemini}`);
-      console.log(`       commands/:    ${descAgy}`);
-      errors++;
-    }
-  }
-
-  const status = errors > 0 ? 'FAILED' : 'PASSED';
-  console.log(`\n${allCanonicalStems.size} commands checked — ${errors} error(s) — ${status}`);
-
-  if (errors > 0) process.exit(1);
+  for (const problem of problems) console.log(`  ✗  ${problem}`);
+  const status = problems.length ? 'FAILED' : 'PASSED';
+  console.log(`\n${STAGES.length} stages checked — ${problems.length} error(s) — ${status}`);
+  if (problems.length) process.exit(1);
 }
 
 main();
