@@ -746,6 +746,23 @@ class GitHub:
             ["gh", "issue", "comment", str(number), "--repo", self.repo, "--body", body]
         )
 
+    def create_label(self, name: str, color: str, description: str) -> None:
+        self._gh(
+            [
+                "gh",
+                "label",
+                "create",
+                name,
+                "--repo",
+                self.repo,
+                "--force",
+                "--color",
+                color,
+                "--description",
+                description,
+            ]
+        )
+
     def add_assignee_me(self, number: int) -> None:
         self._gh(["gh", "issue", "edit", str(number), "--repo", self.repo, "--add-assignee", "@me"])
 

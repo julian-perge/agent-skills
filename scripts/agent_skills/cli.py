@@ -231,7 +231,14 @@ def workflow_block(text: str) -> str | None:
     return match[1] if match else None
 
 
-def preflight(root: Path) -> None:
+def preflight(gh: GitHub, root: Path) -> None:
+    require_github_workflow(root)
+    # gh label create picks a random color when --color is absent, and --force writes it to an
+    # existing label (https://github.com/cli/cli/blob/trunk/pkg/cmd/label/create.go).
+    gh.create_label("needs-triage", "FBCA04", "Maintainer needs to evaluate this issue")
+
+
+def require_github_workflow(root: Path) -> None:
     if not (root / "docs" / "agents" / "workflow.md").is_file():
         raise CliError(
             "No docs/agents/workflow.md in this repo. Run /agent-skills:cmd-setup-workflow first."
@@ -254,7 +261,7 @@ def preflight(root: Path) -> None:
 
 def next_verb(gh: GitHub, args: argparse.Namespace) -> str:
     root = checkout_root(gh)
-    preflight(root)
+    preflight(gh, root)
     specs = spec_files(root)
     issues, pulls = gh.open_tracker()
     bodies = {
@@ -1300,6 +1307,12 @@ def imports_agents_file(claude: Path, agents: Path) -> bool:
 
 def doctor_verb(gh: GitHub, args: argparse.Namespace) -> str:
     root = checkout_root(gh)
+    report = agents_import_report(root)
+    preflight(gh, root)
+    return report
+
+
+def agents_import_report(root: Path) -> str:
     agents = root / "AGENTS.md"
     if not agents.is_file():
         return "No AGENTS.md in this repo, so CLAUDE.md needs no import.\n"
@@ -1610,14 +1623,16 @@ def build_parser() -> argparse.ArgumentParser:
     doctor = verbs.add_parser(
         "doctor",
         help=(
-            "check that Claude Code loads AGENTS.md: when CLAUDE.md or .claude/CLAUDE.md "
-            "exists, it must import AGENTS.md"
+            "check that Claude Code loads AGENTS.md and that `next` accepts the repo: when "
+            "CLAUDE.md or .claude/CLAUDE.md exists, it must import AGENTS.md"
         ),
         description=(
-            "Reads only the files of the checkout and calls no gh command. Exits 1 when "
-            "AGENTS.md exists, a CLAUDE.md or .claude/CLAUDE.md exists, "
+            "Exits 1 when AGENTS.md exists, a CLAUDE.md or .claude/CLAUDE.md exists, "
             "and none of them imports AGENTS.md or is a link to it. Exits 2 when a CLAUDE.md "
-            "is not UTF-8."
+            "is not UTF-8, or when `agent-skills next` would refuse the repo: no "
+            "docs/agents/workflow.md, or no ## Workflow block that says tasks are tracked in "
+            "GitHub Issues. When every check passes, it runs the same gh command as `next`: "
+            "it creates the needs-triage label, or resets its color and description."
         ),
     )
     doctor.set_defaults(handler=doctor_verb)

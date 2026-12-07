@@ -35,7 +35,7 @@ Build the gap table. One row per artifact, one state per row:
 |---|---|
 | Agent file `## Workflow` block | missing, current, stale (an `## Agent skills` block still exists, or the block says "Read `docs/agents/workflow.md` before any `/agent-skills` command.", or it says "Read all of `docs/agents/workflow.md` before other work in this repo." with no "do not read that file in a stage") |
 | Agent file `## Every task` verify line | missing, current |
-| Claude Code loads `AGENTS.md` (`agent-skills doctor` exits 0) | missing, current |
+| Claude Code loads `AGENTS.md` (`agent-skills doctor` does not exit 1) | missing, current |
 | `docs/agents/workflow.md` | missing, current, stale (names old stage skills, names a stage command without its `cmd-` prefix such as `/agent-skills:build`, says specs live in issues, or has no rule that a stage ends by printing the next command with real values, or GitHub mode has no `## Helpers` section, or GitHub mode says "Report every guess and every gap you accepted" with no `agent-skills decide`, or says `tasks/plan.md` holds the plan's decisions, or GitHub mode has no rule about closing keywords under Reports, or its `auto` pull request does not close the source issue, or it says "`/agent-skills:build` reads one argument", or it has no `## Unattended run` section, or files mode has no `## Checks` section), foreign (owner-written, different shape) |
 | `docs/agents/issue-tracker.md` | missing, current, stale (still has the triage, "When a skill says" or wayfinding sections, reads issues with raw `gh` where the seed names an `agent-skills` verb, or has a frontier query without the `ready-for-agent` condition) |
 | `docs/agents/triage-labels.md`, `docs/agents/domain.md` | absent, present (to fold and delete) |
@@ -97,7 +97,7 @@ Done when all eight hold. Run them; do not assume.
 5. `command -v agent-skills` prints a path, so the verbs that `workflow.md` names can run.
 6. `jq '.enabledPlugins["agent-skills@addy-agent-skills"]' .claude/settings.local.json` prints `true`, and `git check-ignore -q .claude/settings.local.json` succeeds.
 7. The Pause, Subagents, CI and Programs lines of `## Unattended run` hold no value in angle brackets.
-8. `agent-skills doctor` exits 0.
+8. GitHub mode: `agent-skills doctor` exits 0. Files mode: it exits 2 with the message that `next` does not support files mode, and not 1.
 
 ### 7. Done
 

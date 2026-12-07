@@ -1,6 +1,6 @@
 ---
 name: cmd-next
-description: "List what to do next in a repo that /agent-skills:cmd-setup-workflow set up in GitHub mode: PRs to review, tasks to build, and issues to spec, plan or refine, each with the /agent-skills command to paste. Read-only. Use when the user types /agent-skills:cmd-next."
+description: "List what to do next in a repo that /agent-skills:cmd-setup-workflow set up in GitHub mode: PRs to review, tasks to build, and issues to spec, plan or refine, each with the /agent-skills command to paste. It changes nothing but the needs-triage label. Use when the user types /agent-skills:cmd-next."
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Run `agent-skills next` from the repository root and print its output unchanged. It lists the PRs to review, the tasks to build and the issues to plan, spec or refine, each with the `/agent-skills` command to paste.
 
-The command is read-only. It adds no label, assignee or comment, and it checks out no branch.
+The command reads the tracker and changes one thing only: it creates the `needs-triage` label in the repo, or resets its color and description. It adds no assignee or comment, and it checks out no branch.
 
 When `agent-skills next` exits with code 2, print its message and stop. The rules for the groups, the frontier and the spec lookup are in `scripts/agent_skills/tracker.py` and its tests, not here.
 
