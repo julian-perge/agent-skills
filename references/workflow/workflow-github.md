@@ -2,7 +2,7 @@
 
 `agent-skills brief <stage> <n>` prints the parts of this file that a stage needs, so a stage does not read this file. Before other work in this repo, read all of it. The commands default to `SPEC.md` and `tasks/todo.md`. This repo uses the tracker mode of `planning-and-task-breakdown`: GitHub issues hold the tasks, and files under `spec/` hold the specs. [Issue tracker](issue-tracker.md) holds the `gh` commands that no helper covers.
 
-The user types each stage. Run one stage per session. When it ends, print the next stage's command as the last line, with real issue, PR and file values, and stop. The user pastes that line into a new session, so it must need no edits. `/agent-skills:next` prints the same commands for the whole tracker.
+The user types each stage. Run one stage per session. When it ends, print the next stage's command as the last line, with real issue, PR and file values, and stop. The user pastes that line into a new session, so it must need no edits. `/agent-skills:cmd-next` prints the same commands for the whole tracker.
 
 ## Helpers
 
@@ -21,7 +21,7 @@ The `agent-skills` CLI is in the `bin/` folder of julian-perge/agent-skills, and
 | `agent-skills evidence <pr> [--add <image>...]` | Check that a PR that changes an evidence path shows an image in the `## Verification` section of its body. `--add` pushes the images to the `evidence` branch and writes them into that section. |
 | `agent-skills land <pr>` | On the PR branch: wait for CI, run the checks, merge the PR at the checked head commit, move the checkout to the base branch, and delete the PR branch and its worktree. It exits 1 and merges nothing when its gate fails. |
 | `agent-skills run -- <cmd>` | Run a test, lint or build command once. It saves the full log and prints the exit code, the result lines and the last lines. Read the log when you need more, and do not run the command again. |
-| `agent-skills next` | What `/agent-skills:next` prints, for the whole tracker. |
+| `agent-skills next` | What `/agent-skills:cmd-next` prints, for the whole tracker. |
 
 ## Stages
 
@@ -29,11 +29,11 @@ The `agent-skills` CLI is in the `bin/` folder of julian-perge/agent-skills, and
 | --- | --- | --- |
 | Idea | `/agent-skills:idea-refine <issue>` | A sharp goal, as a comment on the issue. |
 | Design | `/agent-skills:interview-me <issue>` | A settled design, as a comment on the issue. |
-| Spec | `/agent-skills:spec <issue>` | `spec/<issue>-<slug>.md`. |
-| Plan | `/agent-skills:plan <issue>` | One sub-issue per task. |
-| Build | `/agent-skills:build <issue>` | One branch and one pull request, for one task or for every task of a source issue. |
-| Bug | `/agent-skills:build <issue>` | A failing test, then the fix, on one branch with one pull request. |
-| Review | `/agent-skills:review issue #<task>, PR #<pr>, spec <spec file>, standard <standard file>` | Findings against the standards and the spec. |
+| Spec | `/agent-skills:cmd-spec <issue>` | `spec/<issue>-<slug>.md`. |
+| Plan | `/agent-skills:cmd-plan <issue>` | One sub-issue per task. |
+| Build | `/agent-skills:cmd-build <issue>` | One branch and one pull request, for one task or for every task of a source issue. |
+| Bug | `/agent-skills:cmd-build <issue>` | A failing test, then the fix, on one branch with one pull request. |
+| Review | `/agent-skills:cmd-review issue #<task>, PR #<pr>, spec <spec file>, standard <standard file>` | Findings against the standards and the spec. |
 
 An issue that is one task with acceptance criteria goes straight to Build.
 
@@ -69,7 +69,7 @@ Task body: `Parent`, `Spec` (the spec file's path), `What to build`, `Acceptance
 
 ## Build
 
-`/agent-skills:build <n>` reads the issue. When `<n>` has open sub-issues, it is a source issue, and the build runs them on one branch: the whole plan. When it has none, `<n>` is one task. `/agent-skills:build one <n>` runs only the next task of a source issue. `auto` is the old word for the whole plan and still selects it. The plan is the open sub-issues of the source issue.
+`/agent-skills:cmd-build <n>` reads the issue. When `<n>` has open sub-issues, it is a source issue, and the build runs them on one branch: the whole plan. When it has none, `<n>` is one task. `/agent-skills:cmd-build one <n>` runs only the next task of a source issue. `auto` is the old word for the whole plan and still selects it. The plan is the open sub-issues of the source issue.
 
 For one task: pick it with `agent-skills frontier <source issue>`, and claim it with `agent-skills claim <n>`, which also makes the branch.
 
@@ -82,7 +82,7 @@ Run the verify command from `AGENTS.md` (`Every task`) with `agent-skills run --
 The review command is the session's last line, and `agent-skills next-cmd review <pr>` prints it:
 
 ```
-/agent-skills:review issue #<task>, PR #<pr>, spec <spec file>, standard <standard file>
+/agent-skills:cmd-review issue #<task>, PR #<pr>, spec <spec file>, standard <standard file>
 ```
 
 - **Spec file**: the `Spec` line of the task body. When the task body has none, use the `spec/` path in the parent issue's body. When neither names one, leave out the `spec` part.
@@ -95,7 +95,7 @@ A Bug session ends with the same command.
 
 The review runs in a context that did not write the code. When a build ends with no choice waiting for the user, the build session starts the review as one subagent and asks the user about the choices that the subagent returns. Otherwise run the review in a new session, not in the build session. Check out the PR branch first (`gh pr checkout <pr>`), because the command reviews staged changes or recent commits.
 
-In a new session, run `/agent-skills:review` on the branch with the command that the Build section gives. It names the task issue, the PR, the spec and the standard, because the review does not read the spec or the standard on its own. Start the review with `agent-skills pr <pr>`, which shows all four.
+In a new session, run `/agent-skills:cmd-review` on the branch with the command that the Build section gives. It names the task issue, the PR, the spec and the standard, because the review does not read the spec or the standard on its own. Start the review with `agent-skills pr <pr>`, which shows all four.
 
 Fix small findings in the review session. Start a new build session for large ones.
 

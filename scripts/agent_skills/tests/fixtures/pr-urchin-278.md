@@ -46,4 +46,4 @@ Built by the large worker (MiMo-V2.6-Pro) as run 2 of 6 in #274, after two timeo
 Verification: `just pytest` 420 passed, `just gut` 784 of 784. With the `word_wrap` arm removed from `text_record`, the new pytest case fails.
 
 Check out: gh pr checkout 278
-Review: /agent-skills:review issue #273, PR #278, spec spec/107-ui-foundation.md, standard CODING_STANDARDS.md
+Review: /agent-skills:cmd-review issue #273, PR #278, spec spec/107-ui-foundation.md, standard CODING_STANDARDS.md

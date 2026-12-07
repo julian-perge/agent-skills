@@ -22,7 +22,7 @@ codex plugin add agent-skills@agent-skills
 
 ## Usage
 
-After install, invoke a skill in Codex chat with `@` (e.g. `@spec-driven-development`) or just describe the task and let Codex pick the right skill. The 8 workflow skills and the 6 `cmd-` entry skills under `skills/` are available.
+After install, invoke a skill in Codex chat with `@` (e.g. `@spec-driven-development`) or just describe the task and let Codex pick the right skill. The 8 workflow skills and the 6 stage skills (`skills/cmd-<stage>/`) are available.
 
 [Codex uses progressive disclosure](https://developers.openai.com/codex/skills): it starts with each skill's `name` and `description`, chooses skills on demand, then loads the full `SKILL.md` only when selected.
 
@@ -36,12 +36,12 @@ Personas in `agents/` stay Claude Code-specific.
 
 ## Commands
 
-Codex loads skills but not the slash commands in `.claude/commands/`. So each command has an entry skill, `skills/cmd-<name>/`, that tells Codex to read the command file and follow it. Type the entry skill where you would type the slash command in Claude Code:
+Each stage is one skill, `skills/cmd-<stage>/SKILL.md`. Claude Code and Codex both read that one file and name the stage after its folder:
 
 | Claude Code | Codex |
 |---|---|
-| `/agent-skills:build #226` | `$agent-skills:cmd-build #226` |
-| `/agent-skills:review issue #219, PR #290` | `$agent-skills:cmd-review issue #219, PR #290` |
-| `/agent-skills:<name> <arguments>` | `$agent-skills:cmd-<name> <arguments>` |
+| `/agent-skills:cmd-build #226` | `$agent-skills:cmd-build #226` |
+| `/agent-skills:cmd-review issue #219, PR #290` | `$agent-skills:cmd-review issue #219, PR #290` |
+| `/agent-skills:cmd-<stage> <arguments>` | `$agent-skills:cmd-<stage> <arguments>` |
 
-Codex never picks an entry skill by itself, because its `agents/openai.yaml` turns off implicit invocation. Claude Code does not list the entry skills, because their frontmatter sets `disable-model-invocation` and `user-invocable`. When you add a command, add its entry skill too: `node scripts/validate-commands.js` fails without it.
+Codex and Claude Code may start spec, plan, build and review by themselves, for example when helper output names the next stage. Only a person starts next and setup-workflow: their `agents/openai.yaml` turns off implicit invocation, and their frontmatter sets `disable-model-invocation`. When you add a stage, add it to `STAGES` in `scripts/validate-commands.js`, which checks each stage's name and flags.

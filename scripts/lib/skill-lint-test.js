@@ -9,7 +9,7 @@ const fs   = require('node:fs');
 const os   = require('node:os');
 const path = require('node:path');
 
-const { lintSkillContent, lintSkillLayout, topLevelFrontmatterKeys, parseFrontmatter, frontmatterYamlErrors, lintPersonaContent, isCommandEntrySkill } = require('./skill-lint.js');
+const { lintSkillContent, lintSkillLayout, topLevelFrontmatterKeys, parseFrontmatter, frontmatterYamlErrors, lintPersonaContent, isStageSkill } = require('./skill-lint.js');
 
 const KNOWN = new Set(['alpha', 'beta']);
 
@@ -86,28 +86,33 @@ test('a skill claiming its own exemption without being allowlisted fails loud', 
   assert.equal(errors.filter(e => /Frontmatter key 'exempt' is not an Agent Skills spec field/.test(e)).length, 1);
 });
 
-// ─── Command entry skills ────────────────────────────────────────────────────
+// ─── Stage skills ────────────────────────────────────────────────────────────
 
-const commandEntrySkill = (dirName, extraKeys) => [
+const stageSkill = (name, extraKeys) => [
   '---',
-  `name: ${dirName}`,
-  'description: Runs the agent-skills /build command in Codex. Use when the user types $agent-skills:cmd-build.',
+  `name: ${name}`,
+  'description: Implements the plan. Use when the user types /agent-skills:cmd-build.',
   ...extraKeys,
   '---',
   '',
-  'Read the command file and follow it.',
+  'Invoke the agent-skills:incremental-implementation skill.',
   '',
 ].join('\n');
 
-test('a command entry skill may hide itself from Claude Code and skip the sections', () => {
-  const content = commandEntrySkill('cmd-build', ['disable-model-invocation: true', 'user-invocable: false']);
+test('a stage skill may set the Claude Code keys and skips the sections', () => {
+  const content = stageSkill('cmd-build', ['disable-model-invocation: true', 'user-invocable: false', 'effort: high']);
   const { errors, exempt } = lintSkillContent('cmd-build', content, KNOWN);
   assert.equal(exempt, true);
   assert.deepEqual(errors, []);
 });
 
-test('a command entry skill still rejects other vendor keys', () => {
-  const content = commandEntrySkill('cmd-build', ['model: opus']);
+test('a stage skill still takes its directory name', () => {
+  const { errors } = lintSkillContent('cmd-build', stageSkill('build', []), KNOWN);
+  assert.equal(errors.filter(e => /does not match directory name 'cmd-build'/.test(e)).length, 1);
+});
+
+test('a stage skill still rejects other vendor keys', () => {
+  const content = stageSkill('cmd-build', ['model: opus']);
   const { errors } = lintSkillContent('cmd-build', content, KNOWN);
   assert.deepEqual(errors.filter(e => /Frontmatter key 'model'/.test(e)).length, 1);
 });
@@ -120,10 +125,10 @@ test('a regular skill may not use the command entry keys', () => {
   assert.equal(errors.filter(e => /Frontmatter key 'user-invocable'/.test(e)).length, 1);
 });
 
-test('only a cmd- directory is a command entry skill', () => {
-  assert.equal(isCommandEntrySkill('cmd-build'), true);
-  assert.equal(isCommandEntrySkill('build'), false);
-  assert.equal(isCommandEntrySkill('xcmd-build'), false);
+test('only a cmd- directory is a stage skill', () => {
+  assert.equal(isStageSkill('cmd-build'), true);
+  assert.equal(isStageSkill('build'), false);
+  assert.equal(isStageSkill('xcmd-build'), false);
 });
 
 // ─── Guardrails on the rules this change sits beside ─────────────────────────

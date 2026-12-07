@@ -46,7 +46,7 @@ class NextCmdTest(unittest.TestCase):
         self.assertEqual(
             out,
             (
-                "/agent-skills:review issue #273, PR #278, spec spec/107-ui-foundation.md, "
+                "/agent-skills:cmd-review issue #273, PR #278, spec spec/107-ui-foundation.md, "
                 "standard CODING_STANDARDS.md\n"
             ),
         )
@@ -57,7 +57,7 @@ class NextCmdTest(unittest.TestCase):
             ["--repo", BLENDER, "next-cmd", "review", "33"], ["pr-blender-33.json"]
         )
         self.assertEqual(code, 0)
-        self.assertEqual(out, "/agent-skills:review PR #33, standard CODING_STANDARDS.md\n")
+        self.assertEqual(out, "/agent-skills:cmd-review PR #33, standard CODING_STANDARDS.md\n")
         self.assertEqual(
             err, "Left out of the review line: issue (no task found), spec (no task found).\n"
         )
@@ -71,7 +71,7 @@ class NextCmdTest(unittest.TestCase):
         self.assertEqual(
             out,
             (
-                "/agent-skills:review issue #22, PR #27, spec "
+                "/agent-skills:cmd-review issue #22, PR #27, spec "
                 "spec/12-contact-sheet-and-runbook.md, standard CODING_STANDARDS.md\n"
             ),
         )
@@ -83,7 +83,7 @@ class NextCmdTest(unittest.TestCase):
             ["frontier-urchin-107.json"],
         )
         self.assertEqual(code, 0)
-        self.assertEqual(out, "/agent-skills:build #204\n")
+        self.assertEqual(out, "/agent-skills:cmd-build #204\n")
         self.assertEqual(len(runner.gh_calls()), 1)
 
     def test_build_whole_prints_the_parent(self) -> None:
@@ -91,7 +91,7 @@ class NextCmdTest(unittest.TestCase):
             ["--repo", "julian-perge/urchin", "next-cmd", "build", "107", "--whole"],
             ["frontier-urchin-107.json"],
         )
-        self.assertEqual((code, out), (0, "/agent-skills:build #107\n"))
+        self.assertEqual((code, out), (0, "/agent-skills:cmd-build #107\n"))
 
     def test_build_whole_with_no_frontier_exits_1(self) -> None:
         code, out, _, _ = self.run_cmd(
@@ -138,7 +138,7 @@ class NextCmdTest(unittest.TestCase):
             ["--repo", BLENDER, "next-cmd", "plan", "22"], ["task-blender-22.json"]
         )
         self.assertEqual(code, 0)
-        self.assertEqual(out, "/agent-skills:plan #22, spec spec/12-contact-sheet-and-runbook.md\n")
+        self.assertEqual(out, "/agent-skills:cmd-plan #22, spec spec/12-contact-sheet-and-runbook.md\n")
         self.assertEqual(err, "")
 
     def test_plan_marks_a_file_name_spec_as_a_guess_on_stderr(self) -> None:
@@ -146,7 +146,7 @@ class NextCmdTest(unittest.TestCase):
             ["--repo", BLENDER, "next-cmd", "plan", "35"], ["task-blender-35.json"]
         )
         self.assertEqual(code, 0)
-        self.assertEqual(out, "/agent-skills:plan #35, spec spec/35-draynor-region-import.md\n")
+        self.assertEqual(out, "/agent-skills:cmd-plan #35, spec spec/35-draynor-region-import.md\n")
         self.assertEqual(
             err, "Spec spec/35-draynor-region-import.md is from the file name (guess).\n"
         )
@@ -175,7 +175,7 @@ class NextCmdTest(unittest.TestCase):
     def test_spec_prints_the_spec_command_with_no_gh_call(self) -> None:
         code, out, _, runner = self.run_cmd(["next-cmd", "spec", "#69"], [])
         self.assertEqual(code, 0)
-        self.assertEqual(out, "/agent-skills:spec #69\n")
+        self.assertEqual(out, "/agent-skills:cmd-spec #69\n")
         self.assertEqual(runner.calls, [])
 
     def test_an_unknown_stage_is_a_usage_error(self) -> None:

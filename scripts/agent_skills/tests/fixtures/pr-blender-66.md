@@ -53,4 +53,4 @@ Run time and memory of the import of `48_50` (spec, guess 5): 5.6 seconds, and t
 [cut: 331 more characters, run with --full]
 
 Check out: gh pr checkout 66
-Review: /agent-skills:review issue #49, PR #66, spec spec/35-draynor-region-import.md, standard CODING_STANDARDS.md
+Review: /agent-skills:cmd-review issue #49, PR #66, spec spec/35-draynor-region-import.md, standard CODING_STANDARDS.md

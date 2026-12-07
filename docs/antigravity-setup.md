@@ -45,9 +45,9 @@ agy plugin list
 
 ## Lifecycle Workflows and Command Compatibility
 
-Antigravity's [migration tooling](https://www.agy.dev/docs/cli/gcli-migration/) reports the 6 legacy definitions in `commands/*.toml` as "converted to skills." In affected `agy` 1.1.x releases, validation succeeds but the converted wrappers do not appear in the slash-command or skill catalog. A successful `agy plugin validate` therefore confirms the files are well formed, not that `/build` and the other short wrappers are available. This is tracked in [agent-skills #445](https://github.com/addyosmani/agent-skills/issues/445) and upstream in [antigravity-cli #788](https://github.com/google-antigravity/antigravity-cli/issues/788).
+The repo ships no TOML command wrappers. Each lifecycle stage is a skill in `skills/cmd-<stage>/`, and Antigravity discovers it with the other skills in `skills/`. The table below names the process skill that each stage invokes, which you can also call directly. The older `commands/*.toml` wrappers did not appear in the catalog of `agy` 1.1.x ([agent-skills #445](https://github.com/addyosmani/agent-skills/issues/445), [antigravity-cli #788](https://github.com/google-antigravity/antigravity-cli/issues/788)).
 
-Use the native plugin skills directly while that importer limitation applies:
+Process skills of each stage:
 
 | Intended wrapper | Direct Antigravity invocation | Notes |
 |------------------|-------------------------------|-------|
@@ -55,8 +55,6 @@ Use the native plugin skills directly while that importer limitation applies:
 | `/planning` | `/agent-skills:planning-and-task-breakdown` | Antigravity's built-in `/planning` command is a separate plan-mode control |
 | `/build` | `/agent-skills:incremental-implementation` | Also invoke `/agent-skills:test-driven-development` when the task changes code; wrapper-only `/build auto` orchestration is unavailable |
 | `/review` | `/agent-skills:code-review-and-quality` | Runs the five-axis review workflow |
-
-Do not add YAML frontmatter to the TOML files as a workaround. Gemini CLI reads the parallel TOML command format with a strict parser, and `---` frontmatter makes those files invalid TOML without changing Antigravity's conversion behavior.
 
 ---
 
@@ -75,7 +73,7 @@ To validate that your local plugin is correctly structured and contains all skil
 agy plugin validate /path/to/agent-skills
 ```
 
-Then start a fresh session and type `/agent-skills:` to inspect the namespaced skill catalog. If the validator reports that commands were converted but `/build` returns `No matches`, use the direct invocations above; reinstalling or adding a TOML `name` field does not resolve the known importer limitation.
+Then start a fresh session and type `/agent-skills:` to inspect the namespaced skill catalog. If a stage does not appear, use the direct invocations above.
 
 ---
 
