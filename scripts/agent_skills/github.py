@@ -5,10 +5,10 @@ import subprocess
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import Any, Literal, TypedDict
 
 from agent_skills import CliError
-from agent_skills.land import LandPull
+from agent_skills.land import CiCheck, CiChecks, LandPull
 from agent_skills.tracker import (
     Comment,
     FileChange,
@@ -128,6 +128,35 @@ class HeadlineCommit(TypedDict, closed=True):
 
 class Rollup(TypedDict, closed=True):
     state: str
+
+
+class RunId(TypedDict, closed=True):
+    databaseId: int
+
+
+class CheckSuite(TypedDict, closed=True):
+    workflowRun: RunId | None
+
+
+class CheckRunNode(TypedDict, closed=True):
+    kind: Literal["CheckRun"]
+    databaseId: int
+    name: str
+    status: str
+    conclusion: str | None
+    detailsUrl: str | None
+    checkSuite: CheckSuite | None
+
+
+class StatusContextNode(TypedDict, closed=True):
+    kind: Literal["StatusContext"]
+    context: str
+    state: str
+    targetUrl: str | None
+
+
+class CheckRollup(TypedDict, closed=True):
+    contexts: CountedNodes[CheckRunNode | StatusContextNode]
 
 
 class RollupHolder(TypedDict, closed=True):
@@ -373,6 +402,32 @@ LAND_QUERY = """query($owner: String!, $name: String!, $number: Int!) {
 }"""
 
 
+CHECKS_QUERY = """query($owner: String!, $name: String!, $oid: GitObjectID!) {
+  repository(owner: $owner, name: $name) {
+    object(oid: $oid) {
+      ... on Commit {
+        statusCheckRollup {
+          contexts(first: 100) {
+            totalCount
+            nodes {
+              kind: __typename
+              ... on CheckRun {
+                databaseId name status conclusion detailsUrl
+                checkSuite { workflowRun { databaseId } }
+              }
+              ... on StatusContext { context state targetUrl }
+            }
+          }
+        }
+      }
+    }
+  }
+}"""
+
+CHECK_RUN_PASSED = frozenset({"SUCCESS", "NEUTRAL", "SKIPPED"})
+STATUS_PENDING = frozenset({"PENDING", "EXPECTED"})
+
+
 PULL_BODY_QUERY = """query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) { pullRequest(number: $number) { body } }
 }"""
@@ -519,6 +574,36 @@ def parse_land_pull(node: LandNode, paths: tuple[str, ...]) -> LandPull:
         paths=paths,
         comments=tuple(text(comment["body"]) for comment in comments),
     )
+
+
+def parse_ci_check(node: CheckRunNode | StatusContextNode) -> CiCheck:
+    if node["kind"] == "StatusContext":
+        state = node["state"]
+        return CiCheck(
+            node["context"],
+            "passed" if state == "SUCCESS" else "pending" if state in STATUS_PENDING else "failed",
+            node["targetUrl"] or "",
+        )
+    run = (node["checkSuite"] or {"workflowRun": None})["workflowRun"]
+    return CiCheck(
+        node["name"],
+        "pending"
+        if node["status"] != "COMPLETED"
+        else "passed"
+        if node["conclusion"] in CHECK_RUN_PASSED
+        else "failed",
+        node["detailsUrl"] or "",
+        node["databaseId"],
+        run["databaseId"] if run else None,
+    )
+
+
+def parse_ci_checks(rollup: CheckRollup | None) -> CiChecks:
+    if rollup is None:
+        return CiChecks()
+    contexts = rollup["contexts"]
+    checks = tuple(parse_ci_check(node) for node in contexts["nodes"])
+    return CiChecks(checks, contexts["totalCount"] - len(checks))
 
 
 def parse_worktrees(porcelain: str) -> list[tuple[str, str | None]]:
@@ -680,6 +765,15 @@ class GitHub:
             )
             paths = tuple(listing.splitlines())
         return parse_land_pull(node, paths)
+
+    def ci_checks(self, commit: str) -> CiChecks:
+        found = self.graphql(CHECKS_QUERY, oid=commit)["repository"]["object"]
+        if found is None:
+            raise CliError(f"GitHub has no commit {commit} in {self.repo}.")
+        return parse_ci_checks(found["statusCheckRollup"])
+
+    def rerun_failed(self, run_id: int) -> None:
+        self._gh(["gh", "run", "rerun", str(run_id), "--failed", "--repo", self.repo])
 
     def pull_head(self, number: int) -> str:
         return self._gh(

@@ -33,7 +33,7 @@ Pick this when a review must come from a context that did not write the code.
 - `/build` starts `code-reviewer` as a subagent to review its pull request.
 - `/review` starts `code-reviewer` as a subagent only to review the fixes that its own session committed, and to post the review decision.
 
-`agent-skills land <pr>` is the merge gate. It is a program, not a persona. It runs the checks of the repo, and it refuses to merge when a check fails or when no review decision covers the head of the pull request. No command in this plugin fans out to several personas. See [references/orchestration-patterns.md](../references/orchestration-patterns.md) for the full pattern catalog and anti-patterns.
+`agent-skills land <pr>` is the merge gate. It is a program, not a persona. It waits for the CI checks of the pull request and runs the checks of the repo, and it refuses to merge when CI or a check fails or when no review decision covers the head of the pull request. No command in this plugin fans out to several personas. See [references/orchestration-patterns.md](../references/orchestration-patterns.md) for the full pattern catalog and anti-patterns.
 
 ## Decision matrix
 

@@ -31,7 +31,7 @@ Skills encode the workflows, quality gates, and best practices that senior engin
 | Fix a bug | `/build <issue>` | A failing test first |
 | Review before merge | `/review` | Improve code health |
 
-After the review, `agent-skills land <pr>` is the merge gate. It runs the checks of the repo and merges the pull request only when they pass.
+After the review, `agent-skills land <pr>` is the merge gate. It waits for the CI checks of the pull request, runs the checks of the repo and merges the pull request only when both pass.
 
 To simplify changed code, use the built-in `/simplify` of Claude Code.
 

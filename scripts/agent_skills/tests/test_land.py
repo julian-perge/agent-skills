@@ -5,14 +5,14 @@ import os
 import sys
 import tempfile
 import unittest
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
 from agent_skills import cli, land
 from agent_skills.github import LAND_QUERY, GitHub, parse_worktrees
-from fakes import fixture_text, names_repo
+from fakes import check_run, ci_rollup, fixture_text, names_repo, status_context
 from gitrepo import URL, RealGit, commit, git, hermetic, new_origin
 
 URCHIN = "julian-perge/urchin"
@@ -38,6 +38,7 @@ OPEN = land.LandPull(
 )
 NO_EVIDENCE = land.Evidence(configured=False)
 GATE = "docs/agents/workflow.md"
+NO_CI = ci_rollup()
 
 
 def workflow(items: str) -> str:
@@ -336,8 +337,9 @@ class LandCase(unittest.TestCase):
         commit(side, {"other.txt": "x\n"}, "feat: another change")
         git(side, "push", "-q", "origin", "main")
 
-    def runner(self, *pulls: str, merges: bool = True) -> RealGit:
+    def runner(self, *pulls: str, merges: bool = True, ci: Sequence[str] = (NO_CI,)) -> RealGit:
         runner = RealGit(self.merge_on_origin if merges else None)
+        self.queue_ci(runner, ci)
         for pull in pulls or (self.pull(),):
             runner.gh.on("gh", "api", "graphql", stdout=pull)
         return runner
@@ -353,7 +355,16 @@ class LandCase(unittest.TestCase):
             code = cli.main(["--repo", URCHIN, "land", "326"], runner)
         return code, out.getvalue(), err.getvalue(), runner
 
-    def merging(self, *pulls: str, on_merge: Callable[[], object] | None = None) -> RealGit:
+    def queue_ci(self, runner: RealGit, reads: Sequence[str]) -> None:
+        for read in reads:
+            runner.gh.on("gh", "api", "graphql", f"oid={self.head}", stdout=read)
+
+    def merging(
+        self,
+        *pulls: str,
+        on_merge: Callable[[], object] | None = None,
+        ci: Sequence[str] = (NO_CI,),
+    ) -> RealGit:
         """A runner whose gh merges on the origin and runs `on_merge` after that.
 
         Then it reports the pull request as merged.
@@ -365,6 +376,7 @@ class LandCase(unittest.TestCase):
                 on_merge()
 
         runner = RealGit(merge)
+        self.queue_ci(runner, ci)
         for pull in pulls or (self.pull(),):
             runner.gh.on("gh", "api", "graphql", stdout=pull)
         runner.gh.on("gh", "pr", "merge").on("gh", "pr", "view", stdout="MERGED\n")
@@ -385,7 +397,7 @@ class LandCase(unittest.TestCase):
         """
         code, out, err, runner = self.land(runner)
         self.assertEqual((code, out), (1, ""))
-        self.assertEqual(err.splitlines()[0], "Not landed: PR #326")
+        self.assertIn("Not landed: PR #326", err.splitlines())
         self.assertIn(f"- {reason}", err)
         self.assertFalse(self.marker.exists())
         self.assertFalse(self.merged(runner))
@@ -1097,6 +1109,123 @@ class EvidenceGateTest(LandCase):
         code, _, _, runner = self.land(self.merging(self.pull(body=body)))
         self.assertEqual(code, 0)
         self.assertTrue(self.merged(runner))
+
+
+class CiGateTest(LandCase):
+    TEST_URL = "https://github.com/o/r/actions/runs/9/job/1"
+
+    def ci_reads(self, runner: RealGit) -> list[list[str]]:
+        return [call for call in runner.gh_calls() if f"oid={self.head}" in call]
+
+    def reruns(self, runner: RealGit) -> list[list[str]]:
+        return [call for call in runner.gh_calls() if call[:3] == ["gh", "run", "rerun"]]
+
+    def assert_landed(self, runner: RealGit) -> tuple[str, str]:
+        code, out, err, _ = self.land(runner)
+        self.assertEqual(code, 0, err)
+        self.assertTrue(self.marker.exists())
+        self.assertIn(
+            [
+                "gh",
+                "pr",
+                "merge",
+                "326",
+                "--repo",
+                URCHIN,
+                "--merge",
+                "--delete-branch",
+                "--match-head-commit",
+                self.head,
+            ],
+            runner.calls,
+        )
+        return out, err
+
+    def test_a_head_without_ci_checks_lands_at_once(self) -> None:
+        runner = self.merging()
+        _, err = self.assert_landed(runner)
+        self.assertEqual(err, "")
+        self.assertEqual(len(self.ci_reads(runner)), 1)
+        self.sleep.assert_not_called()
+
+    def test_passing_checks_land_at_once(self) -> None:
+        runner = self.merging(
+            ci=[ci_rollup(check_run("test", "SUCCESS"), status_context("ci/lint", "SUCCESS"))]
+        )
+        self.assert_landed(runner)
+        self.sleep.assert_not_called()
+
+    def test_pending_checks_are_read_again_until_they_pass(self) -> None:
+        pending = ci_rollup(check_run("test"), status_context("ci/lint", "PENDING"))
+        runner = self.merging(
+            ci=[
+                pending,
+                pending,
+                ci_rollup(check_run("test", "SUCCESS"), status_context("ci/lint", "SUCCESS")),
+            ]
+        )
+        _, err = self.assert_landed(runner)
+        self.assertIn(f"Waiting up to 30 minutes for 2 pending CI checks on {self.head[:8]}", err)
+        self.assertEqual(self.sleep.call_args_list, [mock.call(30)] * 2)
+        self.assertEqual(len(self.ci_reads(runner)), 3)
+
+    def test_a_failed_check_is_rerun_once_and_then_lands(self) -> None:
+        runner = self.merging(
+            ci=[
+                ci_rollup(check_run("test", "FAILURE", check_id=1)),
+                ci_rollup(check_run("test", "FAILURE", check_id=1)),
+                ci_rollup(check_run("test", check_id=2)),
+                ci_rollup(check_run("test", "SUCCESS", check_id=2)),
+            ]
+        )
+        runner.gh.on("gh", "run", "rerun")
+        _, err = self.assert_landed(runner)
+        self.assertEqual(
+            self.reruns(runner), [["gh", "run", "rerun", "9", "--failed", "--repo", URCHIN]]
+        )
+        self.assertIn(f"`test` ({self.TEST_URL})", err)
+        self.assertEqual(self.sleep.call_args_list, [mock.call(30)] * 3)
+
+    def test_a_second_failure_on_the_same_head_is_refused_and_names_the_check(self) -> None:
+        runner = self.runner(
+            ci=[
+                ci_rollup(check_run("test", "FAILURE", check_id=1)),
+                ci_rollup(check_run("test", "FAILURE", check_id=2)),
+            ]
+        )
+        runner.gh.on("gh", "run", "rerun")
+        err = self.assert_refused(
+            f"CI failed again on {self.head[:8]} after one re-run of the failed jobs, so it is "
+            f"not a flake: `test` (https://github.com/o/r/actions/runs/9/job/2).",
+            runner,
+        )
+        self.assertEqual(len(self.reruns(runner)), 1, err)
+
+    def test_a_check_that_land_cannot_rerun_is_refused_at_once(self) -> None:
+        runner = self.runner(ci=[ci_rollup(status_context("ci/legacy", "ERROR"))])
+        self.assert_refused(
+            f"CI failed on {self.head[:8]}, and land can re-run only GitHub Actions jobs: "
+            f"`ci/legacy` (https://ci.example/ci/legacy).",
+            runner,
+        )
+        self.assertEqual(self.reruns(runner), [])
+
+    def test_checks_that_stay_pending_for_30_minutes_are_refused(self) -> None:
+        runner = self.runner(ci=[ci_rollup(check_run("test"))] * 61)
+        self.assert_refused(
+            f"CI on {self.head[:8]} did not finish within 30 minutes: `test` ({self.TEST_URL}) "
+            f"is still pending. Run the command again when it finishes.",
+            runner,
+        )
+        self.assertEqual(self.sleep.call_args_list, [mock.call(30)] * 60)
+
+    def test_more_checks_than_one_read_holds_are_refused(self) -> None:
+        runner = self.runner(ci=[ci_rollup(check_run("test", "SUCCESS"), total=101)])
+        self.assert_refused(
+            f"the head commit {self.head[:8]} has 101 CI checks, and land reads only the first "
+            f"100, so it cannot tell whether CI passed.",
+            runner,
+        )
 
 
 class NoChecksTest(LandCase):

@@ -4,7 +4,7 @@ This repo keeps its tasks in `tasks/todo.md` and its specs in `spec/`, as [spec/
 
 ## Checks
 
-`agent-skills land <pr>` runs each command below once, in this order, on the merge result of the PR branch and the tip of its base branch, and merges only when all of them pass. It runs them again only when the base branch moves before the merge.
+`agent-skills land <pr>` first waits for the CI checks of the head commit of the PR, as GitHub reports them in its status check rollup. A head commit with no CI checks passes at once. `land` re-runs the failed GitHub Actions jobs once. It refuses a second failure on the same head, a failed check that it cannot re-run, and CI that does not finish within 30 minutes, and it names the failing checks with their URLs. Then it runs each command below once, in this order, on the merge result of the PR branch and the tip of its base branch, and merges only when all of them pass. It runs them again only when the base branch moves before the merge. The merge names the checked head commit, so a push during the gate stops the merge.
 
 - `uv run python -m unittest discover -s scripts/agent_skills/tests`
 - `uvx ty@1.1.0 check scripts`

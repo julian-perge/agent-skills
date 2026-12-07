@@ -2,6 +2,7 @@ import re
 import shlex
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Literal
 from urllib.parse import quote
 
 EVIDENCE_BRANCH = "evidence"
@@ -36,6 +37,58 @@ class LandPull:
     mergeable: str = "MERGEABLE"
     paths: tuple[str, ...] = ()
     comments: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class CiCheck:
+    name: str
+    state: Literal["pending", "passed", "failed"]
+    url: str = ""
+    check_id: int | None = None
+    run_id: int | None = None
+
+    @property
+    def shown(self) -> str:
+        return f"`{self.name}` ({self.url})" if self.url else f"`{self.name}`"
+
+
+@dataclass(frozen=True)
+class CiChecks:
+    checks: tuple[CiCheck, ...] = ()
+    unread: int = 0
+
+
+def shown_checks(listed_checks: Sequence[CiCheck]) -> str:
+    return ", ".join(check.shown for check in listed_checks)
+
+
+def ci_second_failure(commit: str, failed: Sequence[CiCheck]) -> str:
+    return (
+        f"CI failed again on {commit[:8]} after one re-run of the failed jobs, so it is not a "
+        f"flake: {shown_checks(failed)}."
+    )
+
+
+def ci_failure_without_rerun(commit: str, failed: Sequence[CiCheck]) -> str:
+    return (
+        f"CI failed on {commit[:8]}, and land can re-run only GitHub Actions jobs: "
+        f"{shown_checks(failed)}."
+    )
+
+
+def ci_timeout(commit: str, minutes: int, pending: Sequence[CiCheck]) -> str:
+    return (
+        f"CI on {commit[:8]} did not finish within {minutes} minutes: {shown_checks(pending)} "
+        f"{'is' if len(pending) == 1 else 'are'} still pending. Run the command again when it "
+        f"finishes."
+    )
+
+
+def ci_unread(commit: str, found: CiChecks) -> str:
+    return (
+        f"the head commit {commit[:8]} has {len(found.checks) + found.unread} CI checks, and land "
+        "reads only the first 100, so it cannot tell whether CI passed."
+    )
 
 
 @dataclass(frozen=True)

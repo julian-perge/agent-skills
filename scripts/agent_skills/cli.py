@@ -20,6 +20,8 @@ REVIEWS_DIR = "docs/reviews"
 LOCAL_ONLY_REPOS = frozenset({"osrs-shorts", "osrs-handoff"})
 MERGEABLE_READS = 5
 MERGE_RESULT_RUNS = 3
+CI_POLL_SECONDS = 30
+CI_WAIT_MINUTES = 30
 
 
 def repo_arg(value: str) -> str:
@@ -631,6 +633,7 @@ def land_verb(gh: GitHub, args: argparse.Namespace) -> str:
     def refuse(reasons: list[str]) -> CliError:
         return CliError(render.land_refusal(pull.number, reasons), REFUSED)
 
+    wait_for_ci(gh, pull.head_commit, refuse)
     check_merge_results(
         gh,
         MergeGate(
@@ -656,6 +659,51 @@ def land_verb(gh: GitHub, args: argparse.Namespace) -> str:
             f"PR #{pull.number} is merged, but the checkout is not synced: {error}"
         ) from None
     return render.land_report(pull.number, pull.url, pull.base, notes)
+
+
+def wait_for_ci(gh: GitHub, commit: str, refuse: Callable[[list[str]], CliError]) -> None:
+    rerun: frozenset[int | None] | None = None
+    pending: list[land.CiCheck] = []
+    for read in range(CI_WAIT_MINUTES * 60 // CI_POLL_SECONDS + 1):
+        if read:
+            time.sleep(CI_POLL_SECONDS)
+        found = gh.ci_checks(commit)
+        if found.unread:
+            raise refuse([land.ci_unread(commit, found)])
+        old = rerun or frozenset()
+        failed = [c for c in found.checks if c.state == "failed" and c.check_id not in old]
+        pending = [
+            c
+            for c in found.checks
+            if c.state == "pending" or (c.state == "failed" and c.check_id in old)
+        ]
+        if failed and rerun is not None:
+            raise refuse([land.ci_second_failure(commit, failed)])
+        if pending:
+            if read == 0:
+                print(
+                    (
+                        f"Waiting up to {CI_WAIT_MINUTES} minutes for {len(pending)} pending CI "
+                        f"check{'s' if len(pending) != 1 else ''} on {commit[:8]}."
+                    ),
+                    file=sys.stderr,
+                )
+            continue
+        if not failed:
+            return
+        if any(check.run_id is None for check in failed):
+            raise refuse([land.ci_failure_without_rerun(commit, failed)])
+        for run_id in sorted({check.run_id for check in failed if check.run_id is not None}):
+            gh.rerun_failed(run_id)
+        rerun = frozenset(check.check_id for check in failed)
+        print(
+            (
+                f"Note: CI failed on {commit[:8]}: {land.shown_checks(failed)}. Re-ran the "
+                f"failed jobs once, and land waits for them again."
+            ),
+            file=sys.stderr,
+        )
+    raise refuse([land.ci_timeout(commit, CI_WAIT_MINUTES, pending)])
 
 
 @dataclass(frozen=True)

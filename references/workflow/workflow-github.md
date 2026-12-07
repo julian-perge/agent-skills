@@ -19,7 +19,7 @@ The `agent-skills` CLI is in the `bin/` folder of julian-perge/agent-skills, and
 | `agent-skills ac <n> [--tick <list>]` | List the acceptance criteria boxes of the issue, or tick the numbered ones. No other line of the body changes. |
 | `agent-skills next-cmd <stage> <n>` | The paste line that ends a stage: `review <pr>`, `build <parent>` (the next task, or the whole plan with `--whole`), `plan <issue>` or `spec <issue>`. |
 | `agent-skills evidence <pr> [--add <image>...]` | Check that a PR that changes an evidence path shows an image in the `## Verification` section of its body. `--add` pushes the images to the `evidence` branch and writes them into that section. |
-| `agent-skills land <pr>` | On the PR branch: run the checks, merge the PR, move the checkout to the base branch, and delete the PR branch and its worktree. It exits 1 and merges nothing when its gate fails. |
+| `agent-skills land <pr>` | On the PR branch: wait for CI, run the checks, merge the PR at the checked head commit, move the checkout to the base branch, and delete the PR branch and its worktree. It exits 1 and merges nothing when its gate fails. |
 | `agent-skills run -- <cmd>` | Run a test, lint or build command once. It saves the full log and prints the exit code, the result lines and the last lines. Read the log when you need more, and do not run the command again. |
 | `agent-skills next` | What `/agent-skills:next` prints, for the whole tracker. |
 
@@ -105,7 +105,7 @@ When the review passes and its findings are fixed, the session runs `agent-skill
 
 ## Checks
 
-`agent-skills land <pr>` runs each command below on the PR branch, in this order, and merges only when all of them pass. Write one command per list item, in backticks, with nothing after it. A command runs in the repo root without a shell, so shell syntax needs `bash -c '...'`. `land` reads this section and the next one from the base branch, so a pull request cannot change the checks it is judged by.
+`agent-skills land <pr>` first waits for the CI checks of the PR head commit. A head commit with no CI checks passes at once. `land` re-runs the failed GitHub Actions jobs once, and it refuses a second failure on the same head, a failed check that it cannot re-run, and CI that does not finish within 30 minutes. Then it runs each command below on the PR branch, in this order, and merges only when all of them pass. Write one command per list item, in backticks, with nothing after it. A command runs in the repo root without a shell, so shell syntax needs `bash -c '...'`. `land` reads this section and the next one from the base branch, so a pull request cannot change the checks it is judged by.
 
 - `<the verify command from AGENTS.md>`
 
@@ -131,9 +131,9 @@ These rules hold only when the user's own message names this section or says tha
 - **Review:** run the review as one `agent-skills:code-reviewer` subagent, not in the context that wrote the code. That subagent posts the review decision with `--reviewer "agent-skills:code-reviewer subagent"` only when it applied no finding. When it applied findings, or the main session pushes after the decision, a new reviewer subagent reviews the new head and posts a new decision, unless the patch-id of the PR change is unchanged. Stop after three reviewer subagents for one pull request, and leave it open. Leave a pull request open when nobody applied a Critical or Required finding. File each lower finding that nobody applied as a follow-up issue.
 - **Build subagent:** it stops when its pull request is open and `agent-skills evidence <pr>` exits 0. In a repo with no GitHub remote, it stops when the tasks are committed on the branch, and it pushes nothing. It does not start the review and does not merge.
 - **Merge:** `agent-skills land <pr>` is the only way to merge, and it needs no grant. Run it from the main session: a subagent never merges. A repo with no GitHub remote has no pull request: a reviewer subagent that did not write the code records the review with `agent-skills decide --from review --local --reviewer <text>`, and the main session lands the branch with `agent-skills land --local`, which pushes nothing.
-- **CI:** <this repo runs no CI on a pull request, so wait for none: the `## Checks` commands are the gate | CI runs on each pull request: wait for the run before `agent-skills land`, fix a failed run, and when a run cannot start, record that and go on with the `## Checks` commands>
+- **CI:** `agent-skills land` waits for the CI checks of the pull request, so do not wait for them yourself. A head commit with no CI checks passes at once.
 - **Programs with a window:** <none | the programs that a check may start without asking, such as a game client>
-- **Failed CI run:** rerun it once with `gh run rerun <run-id> --failed`. When it fails again, and the same check also fails on the last run of the base branch, record it as a flake and go on to `land`.
+- **Failed CI run:** `land` re-runs the failed jobs once with `gh run rerun <run-id> --failed`. A second failure on the same head is not a flake: `land` refuses and names the failing checks. Fix the cause on the branch, as for a review finding, and run `land` again.
 - **Land refused:** when the branch is behind its base, merge the base branch into the branch, push and run `land` again. With `land --local`, rebase the branch onto the base branch instead. The patch-id stays the same, so the review still holds. When the merge or the rebase has conflicts, resolve them in a build subagent and review again. Exit 2 means that the merge is done and the checkout is not synced: report it, and do not run `land` again. In a linked worktree, `land` removes the worktree, so change to the folder it names.
 - **Report:** the last message gives, per repo, the pull requests that landed with their URLs, what is open and why, the repos that were skipped and the issues that were not planned.
 
