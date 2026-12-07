@@ -131,7 +131,7 @@ class NextVerbTest(unittest.TestCase):
         self.assertEqual((code, out), (2, ""))
         self.assertEqual(
             err,
-            "No docs/agents/workflow.md in this repo. Run /agent-skills:setup-workflow first.\n",
+            "No docs/agents/workflow.md in this repo. Run /agent-skills:cmd-setup-workflow first.\n",
         )
         self.assertEqual(runner.gh_calls(), [])
 

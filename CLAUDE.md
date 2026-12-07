@@ -11,7 +11,7 @@ This is the agent-skills project — a collection of production-grade engineerin
 ```
 skills/       → Core skills (SKILL.md per directory)
 agents/       → Reusable agent personas (code-reviewer)
-.claude/commands/ → Slash commands (/spec, /plan, /build, /review)
+skills/cmd-*/ → Stage skills, offered as /agent-skills:cmd-spec, cmd-plan, cmd-build, cmd-review, cmd-next, cmd-setup-workflow
 references/   → Supplementary checklists (testing, performance, security, accessibility, observability)
 evals/        → Skill eval cases + framework (see evals/README.md)
 docs/         → Setup guides for different tools
@@ -48,8 +48,8 @@ Before adding a new skill or significantly reworking an existing one, run the pr
 
 PRs target `main` of this fork, `julian-perge/agent-skills`, which is the `origin` remote. Pass `--repo julian-perge/agent-skills` on every `gh` write, so it never lands on the parent repo `addyosmani/agent-skills`.
 
-- This checkout has no `upstream` remote. To bring in upstream changes, add it with `git remote add upstream https://github.com/addyosmani/agent-skills.git`, then run `git fetch upstream && git merge upstream/main`. Expect conflicts in the files this fork edits on purpose, such as `.claude/commands/`, `.claude-plugin/marketplace.json`, `CLAUDE.md` and `AGENTS.md`.
-- Claude Code runs a copy of this plugin from `~/.claude/plugins/cache/addy-agent-skills/agent-skills/<version>`, not this checkout. `claude plugin update agent-skills@addy-agent-skills` copies the checkout again only when the version changes. So a change to commands, skills or hooks reaches new sessions only after you bump the version in every manifest that `scripts/validate-versions.js` lists and run that update. The `agent-skills` CLI in `bin/` runs from this checkout and needs no bump.
+- This checkout has no `upstream` remote. To bring in upstream changes, add it with `git remote add upstream https://github.com/addyosmani/agent-skills.git`, then run `git fetch upstream && git merge upstream/main`. Expect conflicts in the files this fork edits on purpose, such as `skills/cmd-*/`, `.claude-plugin/marketplace.json`, `CLAUDE.md` and `AGENTS.md`.
+- Claude Code reads this plugin in place from this checkout, because the `addy-agent-skills` marketplace is a local directory: `claude plugin list --json` shows `"readFromFolder": "/Users/sweetjp/code/agent-skills"`. So a change to skills or hooks reaches the next session, or the current one after `/reload-plugins`, with no version bump and no `claude plugin update`. The `agent-skills` CLI in `bin/` also runs from this checkout. Change the version only for a release, in every manifest that `scripts/validate-versions.js` lists.
 - Prefer small, focused PRs over large refactors of widely shared files (for example, files under `scripts/`), because those collide with upstream merges.
 
 ## Boundaries

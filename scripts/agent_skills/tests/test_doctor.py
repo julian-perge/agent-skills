@@ -10,7 +10,7 @@ from fakes import FakeRunner, with_origin
 
 WORKFLOW = (
     "## Workflow\n\n- Tasks are tracked in GitHub Issues for julian-perge/agent-skills, with the "
-    "`gh` CLI. `/agent-skills:plan` creates one sub-issue per task. `tasks/` is git-ignored "
+    "`gh` CLI. `/agent-skills:cmd-plan` creates one sub-issue per task. `tasks/` is git-ignored "
     "scratch.\n- Specs are files at `spec/<issue>-<slug>.md`, not `SPEC.md`.\n"
 )
 AGENTS = "# Agents\n\n" + WORKFLOW
@@ -83,6 +83,7 @@ class DoctorVerbTest(unittest.TestCase):
         cases = {
             "files mode": (
                 "# Agents\n\n" + FILES_WORKFLOW,
+                True,
                 (
                     "The ## Workflow block of AGENTS.md does not say that tasks are tracked in "
                     "GitHub Issues. `next` does not support files mode.\n"
@@ -90,6 +91,7 @@ class DoctorVerbTest(unittest.TestCase):
             ),
             "no workflow block": (
                 "# Agents\n",
+                True,
                 (
                     "Neither AGENTS.md nor CLAUDE.md has a ## Workflow block that says tasks are "
                     "tracked in GitHub Issues. `next` does not support files mode.\n"
@@ -97,16 +99,17 @@ class DoctorVerbTest(unittest.TestCase):
             ),
             "no workflow doc": (
                 AGENTS,
+                False,
                 (
-                    "No docs/agents/workflow.md in this repo. Run /agent-skills:setup-workflow "
+                    "No docs/agents/workflow.md in this repo. Run /agent-skills:cmd-setup-workflow "
                     "first.\n"
                 ),
             ),
         }
-        for case, (agents, message) in cases.items():
+        for case, (agents, workflow_doc, message) in cases.items():
             with self.subTest(case):
                 self.write("docs/agents/workflow.md", "# Workflow\n")
-                if case == "no workflow doc":
+                if not workflow_doc:
                     (self.root / "docs" / "agents" / "workflow.md").unlink()
                 self.write("AGENTS.md", agents)
                 self.write("CLAUDE.md", "@AGENTS.md\n")

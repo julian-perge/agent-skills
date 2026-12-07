@@ -31,11 +31,11 @@ Skills encode the workflows, quality gates, and best practices that senior engin
 | Fix a bug | `/build <issue>` | A failing test first |
 | Review before merge | `/review` | Improve code health |
 
-After the review, `agent-skills land <pr>` is the merge gate. It runs the checks of the repo and merges the pull request only when they pass.
+After the review, `agent-skills land <pr>` is the merge gate. It waits for the CI checks of the pull request, runs the checks of the repo and merges the pull request only when both pass.
 
 To simplify changed code, use the built-in `/simplify` of Claude Code.
 
-In Claude Code these install as plugin commands. Where a built-in command has the same name, as `/review` does, use the namespaced form: `/agent-skills:review`.
+In Claude Code these install as plugin commands. Where a built-in command has the same name, as `/review` does, use the namespaced form: `/agent-skills:cmd-review`.
 
 **`/build`** implements every task of the plan in one run. When there is no plan, it generates one and asks you to approve it once. **`/build one`** stops after the next task. The whole-plan run removes the human stepping *between* tasks, not the verification: every task is still test-driven and committed individually, and it pauses on failures or risky steps.
 
@@ -99,13 +99,15 @@ claude --plugin-dir /path/to/agent-skills
 
 **This fork, enabled per repo:**
 
-The plugin is off in `~/.claude/settings.json` and on only in the repos that use the workflow. The `addy-agent-skills` marketplace stays registered there under `extraKnownMarketplaces`, as a directory source that points at this checkout. To set up a new repo, start one session with the plugin on:
+Each repo that uses the workflow enables the plugin for itself, at local scope. The `addy-agent-skills` marketplace stays registered in `~/.claude/settings.json` under `extraKnownMarketplaces`, as a directory source that points at this checkout. Claude Code reads the plugin from this checkout in place, so an edit needs no version bump.
+
+To enable the plugin in one repo, run this command in the root of that repo:
 
 ```bash
-claude --settings '{"enabledPlugins": {"agent-skills@addy-agent-skills": true}}'
+claude plugin install agent-skills@addy-agent-skills --scope local
 ```
 
-Then run `/agent-skills:setup-workflow`. It writes the same enable line into the repo's `.claude/settings.local.json` and makes sure git ignores that file, so later sessions in the repo load the plugin. A repo that is already set up needs only that file:
+It writes the enable line into the repo's `.claude/settings.local.json`, which applies to you in this repo only. Then start a session in the repo and run `/agent-skills:cmd-setup-workflow`. It checks the same enable line and makes sure git ignores that file. A repo that is already set up needs only that file:
 
 ```json
 { "enabledPlugins": { "agent-skills@addy-agent-skills": true } }
@@ -341,9 +343,9 @@ The portable core stays in shared directories. Host-specific paths are native di
 |---|---|---|
 | Shared workflow core | `skills/` (8 skills) | Portable `SKILL.md` workflows used by every integration |
 | Shared review material | `agents/` (1 persona), `references/` (7 checklists) | Specialist reviewers and pack-level checklists carried by whole-repo installs |
-| Claude Code adapter | `.claude/commands/` (6 commands), `.claude-plugin/` | Slash-command wrappers and marketplace metadata |
-| Gemini CLI adapter | `.gemini/commands/` (6 commands) | Gemini-native TOML command wrappers |
-| Antigravity CLI adapter | `commands/` (6 commands), `plugin.json` | Legacy TOML wrappers and the root plugin manifest; see the [known wrapper limitation](docs/antigravity-setup.md#lifecycle-workflows-and-command-compatibility) |
+| Lifecycle stages | `skills/cmd-<stage>/` (6 stages) | One `SKILL.md` per stage (spec, plan, build, review, next, setup-workflow) for every host; Claude Code offers each as `/agent-skills:cmd-<stage>` |
+| Claude Code adapter | `.claude-plugin/` | Plugin and marketplace metadata |
+| Antigravity CLI adapter | `plugin.json` | The root plugin manifest |
 | Codex adapter | `.codex-plugin/`, `.agents/plugins/` | Codex plugin metadata and marketplace registration; Codex consumes `skills/` directly |
 | GitHub Copilot CLI adapter | `plugin.json` | Root plugin metadata; Copilot CLI discovers `skills/` by convention and does not register the lifecycle wrappers |
 | Contributor tooling | `scripts/` (13 scripts), `evals/` (25 case files), `.github/workflows/` | Validation, routing evals, and CI |

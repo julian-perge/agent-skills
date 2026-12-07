@@ -1,6 +1,6 @@
 # Build: the whole plan
 
-The `/agent-skills:build` command reads this file only for a whole-plan run: with no `one`, or for an issue that has open sub-issues. It runs every pending task without stopping between them. It removes the manual stepping between tasks, not the verification: each task runs the one-task loop of the build command and gets its own commit, so the run makes one commit per task. It is not faster per task.
+The `/agent-skills:cmd-build` command reads this file only for a whole-plan run: with no `one`, or for an issue that has open sub-issues. It runs every pending task without stopping between them. It removes the manual stepping between tasks, not the verification: each task runs the one-task loop of the build command and gets its own commit, so the run makes one commit per task. It is not faster per task.
 
 ## In a repo that tracks tasks in GitHub Issues
 

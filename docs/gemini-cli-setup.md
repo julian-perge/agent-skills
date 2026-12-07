@@ -96,18 +96,14 @@ This is useful when you want to ensure a specific workflow is followed without w
 
 ## Slash Commands
 
-The repo ships 6 lifecycle slash commands under `.gemini/commands/`. Gemini CLI auto-discovers them when you run from the project root.
+The repo ships no Gemini CLI slash commands. Each lifecycle stage is a skill in `skills/cmd-<stage>/`, so install those folders like the other skills and ask for the stage by its name:
 
-| Command | What it does |
+| Stage skill | What it does |
 |---------|--------------|
-| `/spec` | Write a structured spec before writing code |
-| `/planning` | Break work into small, verifiable tasks |
-| `/build` | Implement every pending task of the plan incrementally (`/build one`: the next task only) |
-| `/review` | Five-axis code review |
-
-Each command invokes the corresponding skill automatically — no manual skill loading required.
-
-> **Note:** Use `/planning` instead of `/plan` — `/plan` conflicts with a Gemini CLI internal command name.
+| `spec` | Write a structured spec before writing code |
+| `plan` | Break work into small, verifiable tasks |
+| `build` | Implement every pending task of the plan incrementally (`build one`: the next task only) |
+| `review` | Five-axis code review |
 
 ## Usage Tips
 

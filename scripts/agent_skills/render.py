@@ -164,7 +164,7 @@ def issue_report(
 def review_line(pr: int, task: TaskMatch, spec: SpecMatch, standard: str | None) -> str:
     parts = [f"issue #{task.number}" if task.number is not None else "", f"PR #{pr}"]
     parts += [f"spec {spec.path}" if spec.path else "", f"standard {standard}" if standard else ""]
-    return "/agent-skills:review " + ", ".join(part for part in parts if part)
+    return "/agent-skills:cmd-review " + ", ".join(part for part in parts if part)
 
 
 def task_line(task: TaskMatch, title: str) -> str:
@@ -319,11 +319,11 @@ def claim_report(number: int, assigned: str, branch: str | None, default: str, c
 
 def issue_command(group: str, row: IssueRow) -> str:
     if group == "Build":
-        return f"/agent-skills:build #{row.number}"
+        return f"/agent-skills:cmd-build #{row.number}"
     if group == "Plan":
-        return f"/agent-skills:plan #{row.number}, spec {row.spec}"
+        return f"/agent-skills:cmd-plan #{row.number}, spec {row.spec}"
     if group == "Spec":
-        return f"/agent-skills:spec #{row.number}"
+        return f"/agent-skills:cmd-spec #{row.number}"
     return f"/agent-skills:idea-refine #{row.number}"
 
 

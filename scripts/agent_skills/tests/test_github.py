@@ -7,7 +7,15 @@ from pathlib import Path
 
 from agent_skills import CliError, cli
 from agent_skills.github import GitHub, parse_remote
-from fakes import FakeRunner, names_repo, with_origin
+from agent_skills.land import CiCheck, CiChecks
+from fakes import (
+    FakeRunner,
+    check_run,
+    ci_rollup,
+    names_repo,
+    status_context,
+    with_origin,
+)
 
 
 class ParseRemoteTest(unittest.TestCase):
@@ -142,6 +150,98 @@ class GraphqlTest(unittest.TestCase):
             GitHub(runner, "julian-perge/urchin").graphql("query { x }")
         self.assertEqual(caught.exception.code, 2)
         self.assertIn("Could not resolve", str(caught.exception))
+
+
+class CiChecksTest(unittest.TestCase):
+    URCHIN = "julian-perge/urchin"
+    COMMIT = "6baf62c2ba12fbdb9f53609af6710f6bcfa45b55"
+
+    def read(self, rollup: str) -> tuple[CiChecks, FakeRunner]:
+        runner = FakeRunner().on("gh", "api", "graphql", f"oid={self.COMMIT}", stdout=rollup)
+        return GitHub(runner, self.URCHIN).ci_checks(self.COMMIT), runner
+
+    def test_a_commit_without_a_rollup_has_no_checks(self) -> None:
+        found, runner = self.read(ci_rollup())
+        self.assertEqual(found, CiChecks())
+        self.assertTrue(names_repo(runner.gh_calls()[0], self.URCHIN))
+
+    def test_each_check_run_and_status_is_pending_passed_or_failed(self) -> None:
+        nodes = {
+            "running": ("pending", check_run("running")),
+            "success": ("passed", check_run("success", "SUCCESS")),
+            "neutral": ("passed", check_run("neutral", "NEUTRAL")),
+            "skipped": ("passed", check_run("skipped", "SKIPPED")),
+            "failure": ("failed", check_run("failure", "FAILURE")),
+            "timed out": ("failed", check_run("timed out", "TIMED_OUT")),
+            "cancelled": ("failed", check_run("cancelled", "CANCELLED")),
+            "status pending": ("pending", status_context("status pending", "PENDING")),
+            "status expected": ("pending", status_context("status expected", "EXPECTED")),
+            "status success": ("passed", status_context("status success", "SUCCESS")),
+            "status error": ("failed", status_context("status error", "ERROR")),
+            "status failure": ("failed", status_context("status failure", "FAILURE")),
+        }
+        found, _ = self.read(ci_rollup(*(node for _, node in nodes.values())))
+        self.assertEqual(
+            {check.name: check.state for check in found.checks},
+            {name: state for name, (state, _) in nodes.items()},
+        )
+        self.assertEqual(found.unread, 0)
+
+    def test_a_check_run_keeps_its_ids_and_url_and_a_status_its_url(self) -> None:
+        found, _ = self.read(
+            ci_rollup(
+                check_run("test", "FAILURE", check_id=5, run_id=7),
+                check_run("app", "FAILURE", check_id=6, run_id=None),
+                status_context("ci/legacy", "FAILURE"),
+            )
+        )
+        self.assertEqual(
+            found.checks,
+            (
+                CiCheck("test", "failed", "https://github.com/o/r/actions/runs/7/job/5", 5, 7),
+                CiCheck("app", "failed", "https://github.com/o/r/actions/runs/None/job/6", 6),
+                CiCheck("ci/legacy", "failed", "https://ci.example/ci/legacy"),
+            ),
+        )
+
+    def test_checks_past_the_first_page_are_counted_as_unread(self) -> None:
+        found, _ = self.read(ci_rollup(check_run("test", "SUCCESS"), total=101))
+        self.assertEqual(found.unread, 100)
+
+    def reporters(self, runner: FakeRunner) -> bool:
+        return GitHub(runner, self.URCHIN).ci_can_report()
+
+    def test_a_repo_with_actions_off_has_no_ci_that_can_report(self) -> None:
+        runner = FakeRunner().on(
+            "gh", "api", f"repos/{self.URCHIN}/actions/permissions", stdout="false\n"
+        )
+        self.assertFalse(self.reporters(runner))
+        self.assertEqual(len(runner.calls), 1)
+
+    def test_only_an_active_workflow_can_report(self) -> None:
+        for states, expected in (("", False), ("disabled_manually\n", False), ("active\n", True)):
+            runner = (
+                FakeRunner()
+                .on("gh", "api", f"repos/{self.URCHIN}/actions/permissions", stdout="true\n")
+                .on("gh", "api", f"repos/{self.URCHIN}/actions/workflows", stdout=states)
+            )
+            with self.subTest(states=states):
+                self.assertEqual(self.reporters(runner), expected)
+
+    def test_unreadable_settings_count_as_ci_that_can_report(self) -> None:
+        runner = (
+            FakeRunner()
+            .on("gh", "api", f"repos/{self.URCHIN}/actions/permissions", returncode=1)
+            .on("gh", "api", f"repos/{self.URCHIN}/actions/workflows", returncode=1)
+        )
+        self.assertTrue(self.reporters(runner))
+
+    def test_a_rerun_names_the_run_the_failed_jobs_and_the_repo(self) -> None:
+        runner = FakeRunner().on("gh", "run", "rerun")
+        GitHub(runner, self.URCHIN).rerun_failed(7)
+        self.assertEqual(
+            runner.calls, [["gh", "run", "rerun", "7", "--failed", "--repo", self.URCHIN]]
+        )
 
 
 class CliExitCodeTest(unittest.TestCase):
