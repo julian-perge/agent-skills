@@ -208,6 +208,34 @@ class CiChecksTest(unittest.TestCase):
         found, _ = self.read(ci_rollup(check_run("test", "SUCCESS"), total=101))
         self.assertEqual(found.unread, 100)
 
+    def reporters(self, runner: FakeRunner) -> bool:
+        return GitHub(runner, self.URCHIN).ci_can_report()
+
+    def test_a_repo_with_actions_off_has_no_ci_that_can_report(self) -> None:
+        runner = FakeRunner().on(
+            "gh", "api", f"repos/{self.URCHIN}/actions/permissions", stdout="false\n"
+        )
+        self.assertFalse(self.reporters(runner))
+        self.assertEqual(len(runner.calls), 1)
+
+    def test_only_an_active_workflow_can_report(self) -> None:
+        for states, expected in (("", False), ("disabled_manually\n", False), ("active\n", True)):
+            runner = (
+                FakeRunner()
+                .on("gh", "api", f"repos/{self.URCHIN}/actions/permissions", stdout="true\n")
+                .on("gh", "api", f"repos/{self.URCHIN}/actions/workflows", stdout=states)
+            )
+            with self.subTest(states=states):
+                self.assertEqual(self.reporters(runner), expected)
+
+    def test_unreadable_settings_count_as_ci_that_can_report(self) -> None:
+        runner = (
+            FakeRunner()
+            .on("gh", "api", f"repos/{self.URCHIN}/actions/permissions", returncode=1)
+            .on("gh", "api", f"repos/{self.URCHIN}/actions/workflows", returncode=1)
+        )
+        self.assertTrue(self.reporters(runner))
+
     def test_a_rerun_names_the_run_the_failed_jobs_and_the_repo(self) -> None:
         runner = FakeRunner().on("gh", "run", "rerun")
         GitHub(runner, self.URCHIN).rerun_failed(7)

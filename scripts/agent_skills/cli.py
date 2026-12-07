@@ -22,6 +22,7 @@ MERGEABLE_READS = 5
 MERGE_RESULT_RUNS = 3
 CI_POLL_SECONDS = 30
 CI_WAIT_MINUTES = 30
+CI_GRACE_SECONDS = 120
 
 
 def repo_arg(value: str) -> str:
@@ -661,13 +662,37 @@ def land_verb(gh: GitHub, args: argparse.Namespace) -> str:
     return render.land_report(pull.number, pull.url, pull.base, notes)
 
 
+def read_ci(gh: GitHub, commit: str) -> land.CiChecks:
+    try:
+        return gh.ci_checks(commit)
+    except CliError:
+        time.sleep(CI_POLL_SECONDS)
+        return gh.ci_checks(commit)
+
+
+def registered_ci(gh: GitHub, commit: str) -> land.CiChecks | None:
+    found = read_ci(gh, commit)
+    if found.checks or found.unread or not gh.ci_can_report():
+        return found
+    for _ in range(CI_GRACE_SECONDS // CI_POLL_SECONDS):
+        time.sleep(CI_POLL_SECONDS)
+        found = read_ci(gh, commit)
+        if found.checks or found.unread:
+            return found
+    return None
+
+
 def wait_for_ci(gh: GitHub, commit: str, refuse: Callable[[list[str]], CliError]) -> None:
+    found = registered_ci(gh, commit)
+    if found is None:
+        return
     rerun: frozenset[int | None] | None = None
     pending: list[land.CiCheck] = []
-    for read in range(CI_WAIT_MINUTES * 60 // CI_POLL_SECONDS + 1):
+    reads = CI_WAIT_MINUTES * 60 // CI_POLL_SECONDS + 1
+    for read in range(reads):
         if read:
             time.sleep(CI_POLL_SECONDS)
-        found = gh.ci_checks(commit)
+            found = read_ci(gh, commit)
         if found.unread:
             raise refuse([land.ci_unread(commit, found)])
         old = rerun or frozenset()
@@ -693,8 +718,13 @@ def wait_for_ci(gh: GitHub, commit: str, refuse: Callable[[list[str]], CliError]
             return
         if any(check.run_id is None for check in failed):
             raise refuse([land.ci_failure_without_rerun(commit, failed)])
+        if read == reads - 1:
+            raise refuse([land.ci_no_time_for_rerun(commit, CI_WAIT_MINUTES, failed)])
         for run_id in sorted({check.run_id for check in failed if check.run_id is not None}):
-            gh.rerun_failed(run_id)
+            try:
+                gh.rerun_failed(run_id)
+            except CliError as error:
+                raise refuse([land.ci_rerun_failed(commit, failed, str(error))]) from None
         rerun = frozenset(check.check_id for check in failed)
         print(
             (

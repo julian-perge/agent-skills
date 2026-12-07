@@ -64,8 +64,23 @@ def shown_checks(listed_checks: Sequence[CiCheck]) -> str:
 
 def ci_second_failure(commit: str, failed: Sequence[CiCheck]) -> str:
     return (
-        f"CI failed again on {commit[:8]} after one re-run of the failed jobs, so it is not a "
+        f"CI failed on {commit[:8]} after land re-ran the failed jobs once, so it is not a "
         f"flake: {shown_checks(failed)}."
+    )
+
+
+def ci_no_time_for_rerun(commit: str, minutes: int, failed: Sequence[CiCheck]) -> str:
+    return (
+        f"CI failed on {commit[:8]}, and the {minutes} minutes of the wait ended before a "
+        f"re-run: {shown_checks(failed)}. Run the command again to re-run "
+        f"{'it' if len(failed) == 1 else 'them'}."
+    )
+
+
+def ci_rerun_failed(commit: str, failed: Sequence[CiCheck], error: str) -> str:
+    return (
+        f"CI failed on {commit[:8]}, and the re-run of its failed jobs failed ({error}): "
+        f"{shown_checks(failed)}."
     )
 
 

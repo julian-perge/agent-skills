@@ -772,6 +772,24 @@ class GitHub:
             raise CliError(f"GitHub has no commit {commit} in {self.repo}.")
         return parse_ci_checks(found["statusCheckRollup"])
 
+    def ci_can_report(self) -> bool:
+        actions = self._run(
+            ["gh", "api", f"repos/{self.repo}/actions/permissions", "--jq", ".enabled"]
+        )
+        if actions.returncode == 0 and actions.stdout.strip() == "false":
+            return False
+        workflows = self._run(
+            [
+                "gh",
+                "api",
+                "--paginate",
+                f"repos/{self.repo}/actions/workflows",
+                "--jq",
+                ".workflows[].state",
+            ]
+        )
+        return workflows.returncode != 0 or "active" in workflows.stdout.split()
+
     def rerun_failed(self, run_id: int) -> None:
         self._gh(["gh", "run", "rerun", str(run_id), "--failed", "--repo", self.repo])
 
